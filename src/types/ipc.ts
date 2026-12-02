@@ -37,6 +37,8 @@ export interface YoutubeState {
   currentUrl: string | null;
   profilePath: string;
   shieldsEnabled: boolean;
+  width: number;
+  height: number;
 }
 
 export interface AppSettings {
@@ -47,6 +49,34 @@ export interface AppSettings {
   minimizeToTray: boolean;
   policyMode: PolicyMode;
   blockedBrowsers: string[];
+  customBravePath: string | null;
   youtubeProfilePath: string;
   youtubeShields: boolean;
+  youtubeWidth: number;
+  youtubeHeight: number;
+}
+
+export interface AddAppPayload {
+  name: string;
+  executablePath: string;
+  arguments: string | null;
+  groupId: string;
+  iconDataUrl: string | null;
+}
+
+export interface UpdateAppPayload {
+  id: string;
+  name?: string;
+  arguments?: string;
+  groupId?: string;
+  pinned?: boolean;
+  hidden?: boolean;
+  iconDataUrl?: string;
+}
+
+export interface ConfigExport {
+  version: number;
+  groups: AppGroup[];
+  apps: AppEntry[];
+  settings: AppSettings;
 }

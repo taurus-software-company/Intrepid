@@ -1,4 +1,4 @@
-import { Play } from "lucide-react";
+import { Play, Square } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/ui/Button";
 import type { YoutubeState } from "@/types/ipc";
@@ -6,14 +6,16 @@ import type { YoutubeState } from "@/types/ipc";
 interface NowPlayingStripProps {
   state: YoutubeState | null;
   onOpen: (url?: string) => void;
+  onClose: () => void;
 }
 
-export function NowPlayingStrip({ state, onOpen }: NowPlayingStripProps) {
+export function NowPlayingStrip({ state, onOpen, onClose }: NowPlayingStripProps) {
   const [urlInput, setUrlInput] = useState("");
 
   const handleOpen = () => {
     const trimmed = urlInput.trim();
     onOpen(trimmed.length > 0 ? trimmed : undefined);
+    if (trimmed.length > 0) setUrlInput("");
   };
 
   return (
@@ -39,7 +41,7 @@ export function NowPlayingStrip({ state, onOpen }: NowPlayingStripProps) {
       </span>
 
       <input
-        type="url"
+        type="text"
         value={urlInput}
         onChange={(e) => setUrlInput(e.target.value)}
         onKeyDown={(e) => {
@@ -59,13 +61,21 @@ export function NowPlayingStrip({ state, onOpen }: NowPlayingStripProps) {
           background: "var(--bg-surface)",
           fontSize: "var(--text-xs)",
           color: "var(--text-primary)",
+          outline: "none",
         }}
       />
 
       <Button variant="surface" size="sm" onClick={handleOpen}>
         <Play size={13} strokeWidth={1.5} />
-        {state?.running ? "Focus" : "Play"}
+        {state?.running && !urlInput.trim() ? "Focus" : "Play"}
       </Button>
+
+      {state?.running && (
+        <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close YouTube player">
+          <Square size={12} strokeWidth={1.5} />
+          Stop
+        </Button>
+      )}
     </div>
   );
 }

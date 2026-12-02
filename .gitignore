@@ -1,0 +1,49 @@
+node_modules/
+src-tauri/target/
+
+.env.local
+.envnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnp.*
+.pnp.js
+
+build
+dist
+*.log
+
+.DS_Store
+.parcel-cache
+.vercel
+
+/coverage
+.turbo
+
+# --- Next.js Specifics (IMPORTANT) ---
+
+# Next.js Build Output - NEVER commit this
+.next/
+
+# Next.js Cache - Never commit this
+.next/cache/
+.next/standalone/
+.next/static/
+
+# Next.js Preview Mode Lock Files - Never commit these
+.next/preview-mode.json
+
+# Environment Variables - NEVER commit your actual credentials
+.env
+node_modules/
+src-tauri/target/
+
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Vercel Specifics (optional, but good practice)
+.vercel
+.npmrc
+.yarnrc
+.pnpmrc

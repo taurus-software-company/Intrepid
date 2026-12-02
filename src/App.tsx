@@ -1,16 +1,23 @@
+import { listen } from "@tauri-apps/api/event";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CommandBar } from "@/features/search/CommandBar";
+import { ActionPalette } from "@/features/library/ActionPalette";
+import { AppModal } from "@/features/library/AppModal";
 import { GroupSidebar, LibraryView } from "@/features/library/LibraryView";
 import { NowPlayingStrip } from "@/features/player/NowPlayingStrip";
 import { PolicyChip } from "@/features/policy/PolicyChip";
+import { CommandBar } from "@/features/search/CommandBar";
 import { SettingsDrawer } from "@/features/settings/SettingsDrawer";
+import { rankApps } from "@/lib/fuzzy";
 import { api } from "@/lib/ipc";
 import type {
+  AddAppPayload,
   AppEntry,
   AppGroup,
   AppSettings,
+  ConfigExport,
   PolicyMode,
   PolicyStatus,
+  UpdateAppPayload,
   ViewMode,
   YoutubeState,
 } from "@/types/ipc";
@@ -22,34 +29,70 @@ export function App() {
   const [activeGroupId, setActiveGroupId] = useState("all");
   const [query, setQuery] = useState("");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
+  const [selectedIndex, setSelectedIndex] = useState(0);
   const [scanning, setScanning] = useState(false);
   const [policyStatus, setPolicyStatus] = useState<PolicyStatus | null>(null);
   const [youtubeState, setYoutubeState] = useState<YoutubeState | null>(null);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [appModalOpen, setAppModalOpen] = useState(false);
+  const [editingApp, setEditingApp] = useState<AppEntry | null>(null);
+  const [actionApp, setActionApp] = useState<AppEntry | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   const searchRef = useRef<HTMLInputElement | null>(null);
 
+  const reloadAll = async () => {
+    const [loadedApps, loadedGroups, policy, yt, cfg] = await Promise.all([
+      api.listApps(),
+      api.listGroups(),
+      api.getPolicyStatus(),
+      api.getYoutubeState(),
+      api.getSettings(),
+    ]);
+    setApps(loadedApps);
+    if (loadedGroups.length > 0) setGroups(loadedGroups);
+    setPolicyStatus(policy);
+    setYoutubeState(yt);
+    setSettings(cfg);
+  };
+
   useEffect(() => {
     void (async () => {
       try {
-        const [loadedApps, loadedGroups, policy, yt, cfg] = await Promise.all([
-          api.listApps(),
-          api.listGroups(),
-          api.getPolicyStatus(),
-          api.getYoutubeState(),
-          api.getSettings(),
-        ]);
-        setApps(loadedApps);
-        if (loadedGroups.length > 0) setGroups(loadedGroups);
-        setPolicyStatus(policy);
-        setYoutubeState(yt);
-        setSettings(cfg);
+        await reloadAll();
+        // Extract missing icons in background without blocking initial UI render
+        const withIcons = await api.extractMissingIcons();
+        setApps(withIcons);
       } catch (err) {
         setErrorBanner(err instanceof Error ? err.message : String(err));
       }
     })();
+  }, []);
+
+  useEffect(() => {
+    const unlisteners: Array<() => void> = [];
+    void (async () => {
+      unlisteners.push(
+        await listen("launcher://focus-search", () => {
+          searchRef.current?.focus();
+          searchRef.current?.select();
+        })
+      );
+      unlisteners.push(
+        await listen("tray://open-youtube", () => {
+          void handleOpenYoutube();
+        })
+      );
+      unlisteners.push(
+        await listen("tray://pause-policy", () => {
+          void handlePausePolicy();
+        })
+      );
+    })();
+    return () => {
+      for (const unlisten of unlisteners) unlisten();
+    };
   }, []);
 
   useEffect(() => {
@@ -65,40 +108,123 @@ export function App() {
     root.setAttribute("data-accent", settings.accent);
   }, [settings]);
 
+  const blockedSet = useMemo(() => {
+    const list = policyStatus?.blockedProcesses ?? settings?.blockedBrowsers ?? [];
+    return new Set(list.map((b) => b.toLowerCase()));
+  }, [policyStatus, settings]);
+
+  const visibleApps = useMemo(() => {
+    return apps.filter((a) => {
+      if (a.hidden) return false;
+      const exeName = a.executablePath.split(/[\\/]/).pop()?.toLowerCase() ?? "";
+      if (blockedSet.has(exeName)) return false;
+      return true;
+    });
+  }, [apps, blockedSet]);
+
+  const hiddenApps = useMemo(() => apps.filter((a) => a.hidden), [apps]);
+
+  const counts = useMemo(() => {
+    const map: Record<string, number> = { all: visibleApps.length };
+    for (const app of visibleApps) {
+      map[app.groupId] = (map[app.groupId] ?? 0) + 1;
+    }
+    return map;
+  }, [visibleApps]);
+
+  const filteredApps = useMemo(() => {
+    const inGroup = visibleApps.filter(
+      (a) => activeGroupId === "all" || a.groupId === activeGroupId
+    );
+    return rankApps(inGroup, query);
+  }, [visibleApps, activeGroupId, query]);
+
+  useEffect(() => {
+    setSelectedIndex(0);
+  }, [query, activeGroupId]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "/" && document.activeElement !== searchRef.current) {
+      const target = e.target as HTMLElement | null;
+      const isInput =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.tagName === "SELECT";
+
+      if (e.key === "Escape") {
+        if (actionApp) {
+          setActionApp(null);
+        } else if (appModalOpen) {
+          setAppModalOpen(false);
+        } else if (settingsOpen) {
+          setSettingsOpen(false);
+        } else if (query) {
+          setQuery("");
+        }
+        return;
+      }
+
+      if (settingsOpen || appModalOpen || actionApp) return;
+
+      if (e.key === "/" && document.activeElement !== searchRef.current && !isInput) {
         e.preventDefault();
         searchRef.current?.focus();
-      } else if (e.key === "Escape" && settingsOpen) {
-        setSettingsOpen(false);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        const current = filteredApps[selectedIndex];
+        if (current) setActionApp(current);
+      } else if (!isInput && e.key.toLowerCase() === "n" && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        setEditingApp(null);
+        setAppModalOpen(true);
+      } else if (!isInput && e.key === "Tab") {
+        e.preventDefault();
+        const idx = groups.findIndex((g) => g.id === activeGroupId);
+        const nextIdx = e.shiftKey
+          ? (idx - 1 + groups.length) % groups.length
+          : (idx + 1) % groups.length;
+        if (groups[nextIdx]) setActiveGroupId(groups[nextIdx].id);
+      } else if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+        if (filteredApps.length > 0 && !isInput) {
+          e.preventDefault();
+          setSelectedIndex((i) => Math.min(i + 1, filteredApps.length - 1));
+        }
+      } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+        if (filteredApps.length > 0 && !isInput) {
+          e.preventDefault();
+          setSelectedIndex((i) => Math.max(i - 1, 0));
+        }
+      } else if (e.key === "Enter" && !isInput) {
+        const current = filteredApps[selectedIndex];
+        if (current) {
+          e.preventDefault();
+          void handleLaunch(current.id);
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [settingsOpen]);
-
-  const counts = useMemo(() => {
-    const map: Record<string, number> = { all: apps.filter((a) => !a.hidden).length };
-    for (const app of apps) {
-      if (app.hidden) continue;
-      map[app.groupId] = (map[app.groupId] ?? 0) + 1;
-    }
-    return map;
-  }, [apps]);
-
-  const filteredApps = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return apps
-      .filter((a) => !a.hidden)
-      .filter((a) => activeGroupId === "all" || a.groupId === activeGroupId)
-      .filter((a) => !q || a.name.toLowerCase().includes(q) || a.executablePath.toLowerCase().includes(q))
-      .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.launchCount - a.launchCount);
-  }, [apps, activeGroupId, query]);
+  }, [
+    settingsOpen,
+    appModalOpen,
+    actionApp,
+    query,
+    filteredApps,
+    selectedIndex,
+    groups,
+    activeGroupId,
+  ]);
 
   const handleLaunch = async (appId: string) => {
     try {
       await api.launchApp(appId);
+      setApps((prev) =>
+        prev.map((a) =>
+          a.id === appId
+            ? { ...a, launchCount: a.launchCount + 1, lastLaunchedAt: Math.floor(Date.now() / 1000) }
+            : a
+        )
+      );
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : String(err));
     }
@@ -109,6 +235,8 @@ export function App() {
     try {
       const discovered = await api.discoverApps();
       setApps(discovered);
+      const withIcons = await api.extractMissingIcons();
+      setApps(withIcons);
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : String(err));
     } finally {
@@ -120,6 +248,17 @@ export function App() {
     try {
       const next = await api.setPolicyMode(mode);
       setPolicyStatus(next);
+      if (settings) setSettings({ ...settings, policyMode: mode });
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handlePausePolicy = async () => {
+    try {
+      const next = await api.pausePolicy();
+      setPolicyStatus(next);
+      if (settings) setSettings({ ...settings, policyMode: "soft" });
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : String(err));
     }
@@ -129,6 +268,8 @@ export function App() {
     try {
       const saved = await api.updateSettings(next);
       setSettings(saved);
+      const status = await api.getPolicyStatus();
+      setPolicyStatus(status);
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : String(err));
     }
@@ -143,10 +284,101 @@ export function App() {
     }
   };
 
+  const handleCloseYoutube = async () => {
+    try {
+      const state = await api.closeYoutubePlayer();
+      setYoutubeState(state);
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleSubmitCommandBar = () => {
+    const trimmed = query.trim();
+    if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+      if (trimmed.includes("youtube.com") || trimmed.includes("youtu.be")) {
+        void handleOpenYoutube(trimmed);
+      } else {
+        void api.openUrlInBrave(trimmed).catch((err) => {
+          setErrorBanner(err instanceof Error ? err.message : String(err));
+        });
+      }
+      return;
+    }
+    const target = filteredApps[selectedIndex] ?? filteredApps[0];
+    if (target) {
+      void handleLaunch(target.id);
+    }
+  };
+
+  const handleCreateGroup = async (name: string) => {
+    try {
+      const created = await api.createGroup(name);
+      setGroups((prev) => [...prev, created]);
+      setActiveGroupId(created.id);
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleDeleteGroup = async (id: string) => {
+    try {
+      await api.deleteGroup(id);
+      setGroups((prev) => prev.filter((g) => g.id !== id));
+      setApps((prev) => prev.map((a) => (a.groupId === id ? { ...a, groupId: "all" } : a)));
+      if (activeGroupId === id) setActiveGroupId("all");
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleAddApp = async (payload: AddAppPayload) => {
+    try {
+      const created = await api.addManualApp(payload);
+      setApps((prev) => [created, ...prev]);
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleUpdateApp = async (payload: UpdateAppPayload) => {
+    try {
+      const updated = await api.updateApp(payload);
+      setApps((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleDeleteApp = async (appId: string) => {
+    try {
+      await api.deleteApp(appId);
+      setApps((prev) => prev.filter((a) => a.id !== appId));
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleImportConfig = async (config: ConfigExport) => {
+    await api.importConfig(config);
+    await reloadAll();
+  };
+
   return (
     <div className="app-shell">
       <Titlebar
-        rightSlot={<PolicyChip status={policyStatus} onClick={() => setSettingsOpen(true)} />}
+        rightSlot={
+          <PolicyChip
+            status={policyStatus}
+            onChangeMode={handleChangePolicyMode}
+            onPausePolicy={() => void handlePausePolicy()}
+            onSetBraveDefault={() => void api.setBraveAsDefault()}
+            onPickBravePath={(path) => {
+              if (settings) void handleUpdateSettings({ ...settings, customBravePath: path });
+            }}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+        }
       />
 
       {errorBanner && (
@@ -176,6 +408,9 @@ export function App() {
           activeGroupId={activeGroupId}
           counts={counts}
           onSelectGroup={setActiveGroupId}
+          onCreateGroup={handleCreateGroup}
+          onDeleteGroup={handleDeleteGroup}
+          onDropAppToGroup={(appId, groupId) => void handleUpdateApp({ id: appId, groupId })}
           onOpenSettings={() => setSettingsOpen(true)}
         />
 
@@ -184,13 +419,7 @@ export function App() {
             <CommandBar
               query={query}
               onQueryChange={setQuery}
-              onSubmitFirst={() => {
-                if (query.trim().startsWith("http")) {
-                  void handleOpenYoutube(query.trim());
-                } else if (filteredApps[0]) {
-                  void handleLaunch(filteredApps[0].id);
-                }
-              }}
+              onSubmitFirst={handleSubmitCommandBar}
               inputRef={searchRef}
             />
           </div>
@@ -199,24 +428,71 @@ export function App() {
             <LibraryView
               apps={filteredApps}
               viewMode={viewMode}
+              selectedIndex={selectedIndex}
+              onSelectIndex={setSelectedIndex}
               onViewModeChange={setViewMode}
               onLaunch={handleLaunch}
+              onOpenActions={(app) => setActionApp(app)}
+              onAddApp={() => {
+                setEditingApp(null);
+                setAppModalOpen(true);
+              }}
               onRescan={handleRescan}
               scanning={scanning}
             />
           </div>
 
-          <NowPlayingStrip state={youtubeState} onOpen={handleOpenYoutube} />
+          <NowPlayingStrip
+            state={youtubeState}
+            onOpen={handleOpenYoutube}
+            onClose={() => void handleCloseYoutube()}
+          />
         </main>
       </div>
+
+      <AppModal
+        open={appModalOpen}
+        editingApp={editingApp}
+        groups={groups}
+        defaultGroupId={activeGroupId}
+        onClose={() => setAppModalOpen(false)}
+        onAdd={handleAddApp}
+        onUpdate={handleUpdateApp}
+      />
+
+      <ActionPalette
+        app={actionApp}
+        groups={groups}
+        onClose={() => setActionApp(null)}
+        onLaunch={(id) => void handleLaunch(id)}
+        onTogglePin={(app) => void handleUpdateApp({ id: app.id, pinned: !app.pinned })}
+        onMoveGroup={(id, groupId) => void handleUpdateApp({ id, groupId })}
+        onEdit={(app) => {
+          setEditingApp(app);
+          setAppModalOpen(true);
+        }}
+        onHide={(id) => void handleUpdateApp({ id, hidden: true })}
+        onReveal={(path) =>
+          void api.revealInExplorer(path).catch((err) => {
+            setErrorBanner(err instanceof Error ? err.message : String(err));
+          })
+        }
+        onDelete={(id) => void handleDeleteApp(id)}
+      />
 
       <SettingsDrawer
         open={settingsOpen}
         settings={settings}
         policyStatus={policyStatus}
+        hiddenApps={hiddenApps}
         onClose={() => setSettingsOpen(false)}
         onUpdateSettings={handleUpdateSettings}
         onChangePolicyMode={handleChangePolicyMode}
+        onPausePolicy={() => void handlePausePolicy()}
+        onSetBraveDefault={() => void api.setBraveAsDefault()}
+        onUnhideApp={(id) => void handleUpdateApp({ id, hidden: false })}
+        onExportConfig={() => api.exportConfig()}
+        onImportConfig={handleImportConfig}
       />
     </div>
   );
