@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="ember">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Intrepid — Desktop Launcher &amp; Brave-Only Policy</title>
+    <meta
+      name="description"
+      content="Intrepid is a fast, local-first Windows desktop launcher built with Tauri v2 and Rust, featuring Brave-only browser enforcement and an isolated YouTube app-mode player."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a href="/" class="wordmark">
+          <span class="wordmark-mark" aria-hidden="true"></span>
+          <span>intrepid</span>
+        </a>
+
+        <nav class="nav-actions" aria-label="Primary">
+          <div class="accent-dots" aria-label="Accent color">
+            <button type="button" class="accent-dot" data-set-accent="ember" aria-label="Ember accent"></button>
+            <button type="button" class="accent-dot" data-set-accent="moss" aria-label="Moss accent"></button>
+            <button type="button" class="accent-dot" data-set-accent="steel" aria-label="Steel accent"></button>
+          </div>
+          <button type="button" id="theme-toggle" class="btn btn-ghost">Light</button>
+          <a
+            href="https://github.com/taurus-software-company/Intrepid"
+            target="_blank"
+            rel="noreferrer"
+            class="btn btn-ghost"
+          >
+            GitHub
+          </a>
+          <a
+            href="https://github.com/taurus-software-company/Intrepid/releases"
+            target="_blank"
+            rel="noreferrer"
+            class="btn btn-accent"
+          >
+            Download
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="container">
+          <div class="hero-meta">
+            <span>Tauri v2 · Rust · Windows</span>
+            <span>·</span>
+            <span>Local-first SQLite</span>
+          </div>
+
+          <h1 class="hero-title">
+            One launcher. Brave-only browsing. Zero clutter.
+          </h1>
+
+          <p class="hero-copy">
+            Intrepid organizes your installed Windows applications behind a keyboard-first command bar,
+            keeps non-Brave browsers closed in the background, and runs YouTube in an isolated Brave app window.
+          </p>
+
+          <div class="hero-cta">
+            <a
+              href="https://github.com/taurus-software-company/Intrepid/releases"
+              target="_blank"
+              rel="noreferrer"
+              class="btn btn-accent"
+            >
+              Download for Windows
+            </a>
+            <a
+              href="https://github.com/taurus-software-company/Intrepid"
+              target="_blank"
+              rel="noreferrer"
+              class="btn btn-surface"
+            >
+              Source on GitHub
+            </a>
+          </div>
+
+          <div class="preview-window" aria-label="Interactive Intrepid preview">
+            <div class="preview-titlebar">
+              <span class="mono" style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;">
+                intrepid
+              </span>
+              <button type="button" id="policy-chip" class="status-chip" title="Click to cycle policy mode">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="policy-chip-label">Brave only · Guard</span>
+              </button>
+            </div>
+
+            <div class="preview-body">
+              <aside class="preview-sidebar" aria-label="App groups">
+                <div class="sidebar-label">Groups</div>
+                <button type="button" class="group-btn active" data-group="all">
+                  <span>All Apps</span>
+                  <span class="mono" style="font-size: 11px; color: var(--text-tertiary);">8</span>
+                </button>
+                <button type="button" class="group-btn" data-group="work">
+                  <span>Work</span>
+                  <span class="mono" style="font-size: 11px; color: var(--text-tertiary);">5</span>
+                </button>
+                <button type="button" class="group-btn" data-group="media">
+                  <span>Media</span>
+                  <span class="mono" style="font-size: 11px; color: var(--text-tertiary);">2</span>
+                </button>
+                <button type="button" class="group-btn" data-group="games">
+                  <span>Games</span>
+                  <span class="mono" style="font-size: 11px; color: var(--text-tertiary);">1</span>
+                </button>
+              </aside>
+
+              <div class="preview-main">
+                <div class="preview-search-wrap">
+                  <div class="preview-search">
+                    <input
+                      id="preview-search-input"
+                      type="text"
+                      placeholder="Try typing: brave, code, or steam..."
+                      aria-label="Filter preview apps"
+                    />
+                    <span class="kbd">/</span>
+                  </div>
+                </div>
+
+                <div id="preview-grid" class="preview-grid"></div>
+
+                <div class="preview-player">
+                  <span class="mono" style="color: var(--status-success);">YouTube player</span>
+                  <span class="mono" style="color: var(--text-tertiary);">
+                    brave.exe --app=https://www.youtube.com --user-data-dir=...
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="section-label">Core capabilities</div>
+          <div class="feature-grid">
+            <article class="feature-cell">
+              <h3>Fast app library</h3>
+              <p>
+                Scans Registry uninstall entries and Program Files, groups apps into Work, Media, and Games,
+                and persists launch frequency locally in SQLite. No cloud, no telemetry.
+              </p>
+            </article>
+            <article class="feature-cell">
+              <h3>Brave-only enforcement</h3>
+              <p>
+                A lightweight Rust background watcher monitors browser processes and enforces your chosen
+                policy mode without heavy system overhead.
+              </p>
+            </article>
+            <article class="feature-cell">
+              <h3>Standalone YouTube</h3>
+              <p>
+                Opens YouTube in Brave app mode with a dedicated profile directory, keeping media sessions
+                separate from everyday browsing.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="section-label">Browser policy modes</div>
+          <div class="policy-row">
+            <div class="policy-card">
+              <div class="policy-card-head">
+                <h3>Soft</h3>
+                <span class="kbd">Active</span>
+              </div>
+              <p>
+                Hides other browsers from the Intrepid library and routes links opened from Intrepid
+                directly to Brave.
+              </p>
+            </div>
+            <div class="policy-card">
+              <div class="policy-card-head">
+                <h3>Guard</h3>
+                <span class="kbd">Default</span>
+              </div>
+              <p>
+                Background Rust watcher detects Chrome, Edge, Firefox, Opera, Vivaldi, Tor, DuckDuckGo,
+                and Arc processes and closes them automatically.
+              </p>
+            </div>
+            <div class="policy-card">
+              <div class="policy-card-head">
+                <h3>Strict</h3>
+                <span class="kbd">Planned</span>
+              </div>
+              <p>
+                Opt-in system-level restrictions with explicit confirmation and an automatic rollback script
+                written before any change.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <span class="mono">Intrepid · TAURUS SOFTWARE</span>
+        <span>MIT License · Local-first, zero telemetry</span>
+      </div>
+    </footer>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
