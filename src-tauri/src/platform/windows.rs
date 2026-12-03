@@ -3,11 +3,11 @@ use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_WRITE};
+use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE};
 use winreg::RegKey;
 
 use super::{PlatformError, PlatformProvider};
-use crate::models::{AppEntry, AppSource};
+use crate::models::{AppEntry, AppSource, BootShellStatus};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
@@ -140,6 +140,37 @@ impl PlatformProvider for WindowsPlatform {
             "sleep" => {
                 Command::new("rundll32.exe")
                     .args(["powrprof.dll,SetSuspendState", "0,1,0"])
+                    .creation_flags(CREATE_NO_WINDOW)
+                    .spawn()
+                    .map_err(|e| PlatformError::Launch(e.to_string()))?;
+                Ok(())
+            }
+            "explorer" => self.open_path_or_explorer(None),
+            "taskmgr" => {
+                Command::new("taskmgr.exe")
+                    .spawn()
+                    .map_err(|e| PlatformError::Launch(e.to_string()))?;
+                Ok(())
+            }
+            "terminal" => {
+                if Command::new("wt.exe").spawn().is_err() {
+                    Command::new("powershell.exe")
+                        .spawn()
+                        .map_err(|e| PlatformError::Launch(e.to_string()))?;
+                }
+                Ok(())
+            }
+            "signout" => {
+                Command::new("shutdown.exe")
+                    .args(["/l"])
+                    .creation_flags(CREATE_NO_WINDOW)
+                    .spawn()
+                    .map_err(|e| PlatformError::Launch(e.to_string()))?;
+                Ok(())
+            }
+            "restart" => {
+                Command::new("shutdown.exe")
+                    .args(["/r", "/t", "0"])
                     .creation_flags(CREATE_NO_WINDOW)
                     .spawn()
                     .map_err(|e| PlatformError::Launch(e.to_string()))?;
@@ -286,6 +317,81 @@ impl PlatformProvider for WindowsPlatform {
             .output()
             .map(|o| String::from_utf8_lossy(&o.stdout).contains("OK"))
             .unwrap_or(false)
+    }
+
+    fn get_boot_shell_status(&self, restore_dir: &Path) -> BootShellStatus {
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        let current_shell = hkcu
+            .open_subkey_with_flags(
+                r"Software\Microsoft\Windows NT\CurrentVersion\Winlogon",
+                KEY_READ,
+            )
+            .ok()
+            .and_then(|k| k.get_value::<String, _>("Shell").ok())
+            .filter(|s| !s.trim().is_empty());
+
+        let enabled = current_shell
+            .as_deref()
+            .is_some_and(|s| s.to_ascii_lowercase().contains("intrepid"));
+
+        let restore_path = restore_dir.join("restore-windows-shell.bat");
+        let restore_script_path = if restore_path.exists() {
+            Some(restore_path.to_string_lossy().to_string())
+        } else {
+            None
+        };
+
+        BootShellStatus {
+            enabled,
+            current_shell,
+            restore_script_path,
+        }
+    }
+
+    fn set_boot_shell(&self, enabled: bool, restore_dir: &Path) -> Result<BootShellStatus, PlatformError> {
+        let _ = std::fs::create_dir_all(restore_dir);
+        let restore_path = restore_dir.join("restore-windows-shell.bat");
+        let restore_contents = "@echo off\r\nreg delete \"HKCU\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon\" /v Shell /f >nul 2>&1\r\nstart explorer.exe\r\n";
+        std::fs::write(&restore_path, restore_contents)?;
+
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        let (winlogon, _) = hkcu
+            .create_subkey(r"Software\Microsoft\Windows NT\CurrentVersion\Winlogon")
+            .map_err(|e| PlatformError::Launch(format!("Failed to open Winlogon key: {e}")))?;
+
+        if enabled {
+            let exe = std::env::current_exe()
+                .map_err(|e| PlatformError::Launch(format!("Failed to resolve current exe: {e}")))?;
+            let val = format!("\"{}\"", exe.display());
+            winlogon
+                .set_value("Shell", &val)
+                .map_err(|e| PlatformError::Launch(format!("Failed to set boot shell: {e}")))?;
+        } else {
+            let _ = winlogon.delete_value("Shell");
+        }
+
+        Ok(self.get_boot_shell_status(restore_dir))
+    }
+
+    fn open_path_or_explorer(&self, path: Option<&str>) -> Result<(), PlatformError> {
+        match path {
+            Some(p) => {
+                let target = Path::new(p);
+                if !target.exists() {
+                    return Err(PlatformError::Launch(format!("Path does not exist: {p}")));
+                }
+                Command::new("explorer.exe")
+                    .arg(target)
+                    .spawn()
+                    .map_err(|e| PlatformError::Launch(e.to_string()))?;
+            }
+            None => {
+                Command::new("explorer.exe")
+                    .spawn()
+                    .map_err(|e| PlatformError::Launch(e.to_string()))?;
+            }
+        }
+        Ok(())
     }
 }
 

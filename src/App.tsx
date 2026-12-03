@@ -9,6 +9,7 @@ import { CommandBar } from "@/features/search/CommandBar";
 import { SettingsDrawer } from "@/features/settings/SettingsDrawer";
 import {
   evaluateMathExpression,
+  isWindowsPath,
   matchLauncherCommands,
   type LauncherCommand,
 } from "@/lib/commandParser";
@@ -19,9 +20,11 @@ import type {
   AppEntry,
   AppGroup,
   AppSettings,
+  BootShellStatus,
   ConfigExport,
   PolicyMode,
   PolicyStatus,
+  SystemStats,
   UpdateAppPayload,
   ViewMode,
   YoutubeState,
@@ -45,23 +48,36 @@ export function App() {
   const [actionApp, setActionApp] = useState<AppEntry | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [copiedMath, setCopiedMath] = useState(false);
+  const [bootShellStatus, setBootShellStatus] = useState<BootShellStatus | null>(null);
+  const [systemStats, setSystemStats] = useState<SystemStats | null>(null);
 
   const searchRef = useRef<HTMLInputElement>(null);
 
   const reloadAll = async () => {
-    const [loadedApps, loadedGroups, policy, yt, cfg] = await Promise.all([
+    const [loadedApps, loadedGroups, policy, yt, cfg, bootShell, stats] = await Promise.all([
       api.listApps(),
       api.listGroups(),
       api.getPolicyStatus(),
       api.getYoutubeState(),
       api.getSettings(),
+      api.getBootShellStatus(),
+      api.getSystemStats(),
     ]);
     setApps(loadedApps);
     if (loadedGroups.length > 0) setGroups(loadedGroups);
     setPolicyStatus(policy);
     setYoutubeState(yt);
     setSettings(cfg);
+    setBootShellStatus(bootShell);
+    setSystemStats(stats);
   };
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      void api.getSystemStats().then(setSystemStats).catch(() => {});
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     void (async () => {
@@ -155,6 +171,10 @@ export function App() {
 
   const mathResult = useMemo(() => evaluateMathExpression(query), [query]);
   const matchedCommands = useMemo(() => matchLauncherCommands(query), [query]);
+  const localPath = useMemo(
+    () => (isWindowsPath(query) ? query.trim() : null),
+    [query]
+  );
   const braveSearchQuery = useMemo(() => {
     const trimmed = query.trim();
     if (!trimmed) return null;
@@ -165,6 +185,7 @@ export function App() {
     if (
       mathResult === null &&
       matchedCommands.length === 0 &&
+      localPath === null &&
       !trimmed.startsWith(">") &&
       !trimmed.startsWith("http://") &&
       !trimmed.startsWith("https://") &&
@@ -173,7 +194,7 @@ export function App() {
       return trimmed;
     }
     return null;
-  }, [query, mathResult, matchedCommands.length, filteredApps.length]);
+  }, [query, mathResult, matchedCommands.length, localPath, filteredApps.length]);
 
   useEffect(() => {
     setSelectedIndex(0);
@@ -370,10 +391,33 @@ export function App() {
       void handleOpenYoutube();
     } else if (id === "settings") {
       setSettingsOpen(true);
-    } else if (id === "lock" || id === "sleep") {
+    } else if (
+      id === "lock" ||
+      id === "sleep" ||
+      id === "explorer" ||
+      id === "taskmgr" ||
+      id === "terminal" ||
+      id === "signout" ||
+      id === "restart"
+    ) {
       void api.runSystemAction(id).catch((err) => {
         setErrorBanner(err instanceof Error ? err.message : String(err));
       });
+    }
+  };
+
+  const handleOpenPath = (path: string) => {
+    void api.openPathInExplorer(path).catch((err) => {
+      setErrorBanner(err instanceof Error ? err.message : String(err));
+    });
+  };
+
+  const handleToggleBootShell = async (enabled: boolean) => {
+    try {
+      const next = await api.setBootShell(enabled);
+      setBootShellStatus(next);
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : String(err));
     }
   };
 
@@ -385,6 +429,10 @@ export function App() {
     }
     if (matchedCommands.length > 0) {
       handleRunCommand(matchedCommands[0].id);
+      return;
+    }
+    if (localPath !== null) {
+      handleOpenPath(localPath);
       return;
     }
     if (braveSearchQuery !== null && trimmed.startsWith("?")) {
@@ -466,16 +514,26 @@ export function App() {
     <div className="app-shell">
       <Titlebar
         rightSlot={
-          <PolicyChip
-            status={policyStatus}
-            onChangeMode={handleChangePolicyMode}
-            onPausePolicy={() => void handlePausePolicy()}
-            onSetBraveDefault={() => void api.setBraveAsDefault()}
-            onPickBravePath={(path) => {
-              if (settings) void handleUpdateSettings({ ...settings, customBravePath: path });
-            }}
-            onOpenSettings={() => setSettingsOpen(true)}
-          />
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+            {systemStats && (
+              <span
+                className="mono"
+                style={{ fontSize: "var(--text-2xs)", color: "var(--text-tertiary)" }}
+              >
+                CPU {Math.round(systemStats.cpuPercent)}% · RAM {systemStats.memoryUsedGb.toFixed(1)}/{systemStats.memoryTotalGb.toFixed(0)} GB
+              </span>
+            )}
+            <PolicyChip
+              status={policyStatus}
+              onChangeMode={handleChangePolicyMode}
+              onPausePolicy={() => void handlePausePolicy()}
+              onSetBraveDefault={() => void api.setBraveAsDefault()}
+              onPickBravePath={(path) => {
+                if (settings) void handleUpdateSettings({ ...settings, customBravePath: path });
+              }}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
+          </div>
         }
       />
 
@@ -526,6 +584,8 @@ export function App() {
               onRunCommand={handleRunCommand}
               braveSearchQuery={braveSearchQuery}
               onBraveSearch={handleBraveSearch}
+              localPath={localPath}
+              onOpenPath={handleOpenPath}
             />
           </div>
 
@@ -591,12 +651,19 @@ export function App() {
         open={settingsOpen}
         settings={settings}
         policyStatus={policyStatus}
+        bootShellStatus={bootShellStatus}
         hiddenApps={hiddenApps}
         onClose={() => setSettingsOpen(false)}
         onUpdateSettings={handleUpdateSettings}
         onChangePolicyMode={handleChangePolicyMode}
         onPausePolicy={() => void handlePausePolicy()}
         onSetBraveDefault={() => void api.setBraveAsDefault()}
+        onToggleBootShell={(enabled) => void handleToggleBootShell(enabled)}
+        onLaunchDesktop={() =>
+          void api.openPathInExplorer().catch((err) => {
+            setErrorBanner(err instanceof Error ? err.message : String(err));
+          })
+        }
         onUnhideApp={(id) => void handleUpdateApp({ id, hidden: false })}
         onExportConfig={() => api.exportConfig()}
         onImportConfig={handleImportConfig}

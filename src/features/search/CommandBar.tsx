@@ -1,4 +1,4 @@
-import { Calculator, Globe, Search, Terminal } from "lucide-react";
+import { Calculator, FolderOpen, Globe, Search, Terminal } from "lucide-react";
 import type { RefObject } from "react";
 import type { LauncherCommand } from "@/lib/commandParser";
 
@@ -14,6 +14,8 @@ interface CommandBarProps {
   onRunCommand: (id: LauncherCommand["id"]) => void;
   braveSearchQuery: string | null;
   onBraveSearch: (q: string) => void;
+  localPath: string | null;
+  onOpenPath: (path: string) => void;
 }
 
 export function CommandBar({
@@ -28,9 +30,14 @@ export function CommandBar({
   onRunCommand,
   braveSearchQuery,
   onBraveSearch,
+  localPath,
+  onOpenPath,
 }: CommandBarProps) {
   const showDropdown =
-    mathResult !== null || matchedCommands.length > 0 || braveSearchQuery !== null;
+    mathResult !== null ||
+    matchedCommands.length > 0 ||
+    braveSearchQuery !== null ||
+    localPath !== null;
 
   return (
     <div style={{ position: "relative", width: "100%", maxWidth: "var(--size-command-bar)" }}>
@@ -173,6 +180,32 @@ export function CommandBar({
                 <Globe size={14} strokeWidth={1.5} style={{ color: "var(--accent-text)" }} />
                 <span style={{ fontSize: "var(--text-sm)", color: "var(--text-primary)" }}>
                   Search Brave for “{braveSearchQuery}”
+                </span>
+              </span>
+              <span className="mono" style={{ fontSize: "var(--text-2xs)", color: "var(--text-tertiary)" }}>
+                Enter
+              </span>
+            </button>
+          )}
+
+          {localPath !== null && (
+            <button
+              type="button"
+              onClick={() => onOpenPath(localPath)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "var(--space-2) var(--space-3)",
+                borderRadius: "var(--radius-sm)",
+                background: "var(--bg-raised)",
+                textAlign: "left",
+              }}
+            >
+              <span style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+                <FolderOpen size={14} strokeWidth={1.5} style={{ color: "var(--accent-text)" }} />
+                <span style={{ fontSize: "var(--text-sm)", color: "var(--text-primary)" }}>
+                  Open path in Explorer: {localPath}
                 </span>
               </span>
               <span className="mono" style={{ fontSize: "var(--text-2xs)", color: "var(--text-tertiary)" }}>

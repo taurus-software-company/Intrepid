@@ -7,16 +7,18 @@ mod storage;
 mod tray;
 mod youtube;
 
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use sysinfo::System;
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 use crate::models::{
-    AddAppPayload, AppEntry, AppGroup, AppSettings, ConfigExport, PolicyMode, PolicyStatus,
-    UpdateAppPayload, YoutubeState,
+    AddAppPayload, AppEntry, AppGroup, AppSettings, BootShellStatus, ConfigExport, PolicyMode,
+    PolicyStatus, SystemStats, UpdateAppPayload, YoutubeState,
 };
 use crate::platform::{create_platform_provider, PlatformProvider};
 use crate::policy::PolicyEngine;
@@ -30,6 +32,8 @@ struct AppState {
     youtube: YoutubeController,
     minimize_to_tray: AtomicBool,
     active_hotkey: Mutex<String>,
+    app_data_dir: PathBuf,
+    sys: Mutex<System>,
 }
 
 #[tauri::command]
@@ -119,6 +123,43 @@ fn run_system_action(action: String, state: State<'_, AppState>) -> Result<(), S
         .platform
         .run_system_action(&action)
         .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn get_boot_shell_status(state: State<'_, AppState>) -> BootShellStatus {
+    state.platform.get_boot_shell_status(&state.app_data_dir)
+}
+
+#[tauri::command]
+fn set_boot_shell(enabled: bool, state: State<'_, AppState>) -> Result<BootShellStatus, String> {
+    state
+        .platform
+        .set_boot_shell(enabled, &state.app_data_dir)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn open_path_in_explorer(path: Option<String>, state: State<'_, AppState>) -> Result<(), String> {
+    state
+        .platform
+        .open_path_or_explorer(path.as_deref())
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn get_system_stats(state: State<'_, AppState>) -> SystemStats {
+    let mut sys = state.sys.lock().unwrap();
+    sys.refresh_cpu_usage();
+    sys.refresh_memory();
+    let cpu_percent = sys.global_cpu_usage();
+    let gb = 1024.0 * 1024.0 * 1024.0;
+    let memory_used_gb = (sys.used_memory() as f64) / gb;
+    let memory_total_gb = (sys.total_memory() as f64) / gb;
+    SystemStats {
+        cpu_percent,
+        memory_used_gb,
+        memory_total_gb,
+    }
 }
 
 #[tauri::command]
@@ -457,6 +498,8 @@ pub fn run() {
                 youtube,
                 minimize_to_tray: AtomicBool::new(settings.minimize_to_tray),
                 active_hotkey: Mutex::new(settings.hotkey.clone()),
+                app_data_dir: app_data,
+                sys: Mutex::new(System::new_all()),
             });
 
             tray::setup_tray(app.handle())?;
@@ -478,6 +521,10 @@ pub fn run() {
             launch_app,
             launch_app_admin,
             run_system_action,
+            get_boot_shell_status,
+            set_boot_shell,
+            open_path_in_explorer,
+            get_system_stats,
             get_policy_status,
             set_policy_mode,
             open_youtube_player,

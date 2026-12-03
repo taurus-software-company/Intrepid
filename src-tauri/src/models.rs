@@ -154,3 +154,19 @@ pub struct ConfigExport {
     pub apps: Vec<AppEntry>,
     pub settings: AppSettings,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BootShellStatus {
+    pub enabled: bool,
+    pub current_shell: Option<String>,
+    pub restore_script_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SystemStats {
+    pub cpu_percent: f32,
+    pub memory_used_gb: f64,
+    pub memory_total_gb: f64,
+}

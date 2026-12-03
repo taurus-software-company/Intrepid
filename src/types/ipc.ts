@@ -80,3 +80,15 @@ export interface ConfigExport {
   apps: AppEntry[];
   settings: AppSettings;
 }
+
+export interface BootShellStatus {
+  enabled: boolean;
+  currentShell: string | null;
+  restoreScriptPath: string | null;
+}
+
+export interface SystemStats {
+  cpuPercent: number;
+  memoryUsedGb: number;
+  memoryTotalGb: number;
+}

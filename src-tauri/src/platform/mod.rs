@@ -1,5 +1,5 @@
-use std::path::PathBuf;
-use crate::models::AppEntry;
+use std::path::{Path, PathBuf};
+use crate::models::{AppEntry, BootShellStatus};
 
 #[cfg(target_os = "windows")]
 mod windows;
@@ -38,6 +38,9 @@ pub trait PlatformProvider: Send + Sync {
     fn set_launch_on_startup(&self, enabled: bool) -> Result<(), PlatformError>;
     fn extract_icons_batch(&self, exe_paths: &[String]) -> Vec<(String, String)>;
     fn focus_window_by_title(&self, title_substring: &str) -> bool;
+    fn get_boot_shell_status(&self, restore_dir: &Path) -> BootShellStatus;
+    fn set_boot_shell(&self, enabled: bool, restore_dir: &Path) -> Result<BootShellStatus, PlatformError>;
+    fn open_path_or_explorer(&self, path: Option<&str>) -> Result<(), PlatformError>;
 }
 
 pub fn create_platform_provider() -> Box<dyn PlatformProvider> {
@@ -98,5 +101,21 @@ impl PlatformProvider for StubPlatform {
 
     fn focus_window_by_title(&self, _title_substring: &str) -> bool {
         false
+    }
+
+    fn get_boot_shell_status(&self, _restore_dir: &Path) -> BootShellStatus {
+        BootShellStatus {
+            enabled: false,
+            current_shell: None,
+            restore_script_path: None,
+        }
+    }
+
+    fn set_boot_shell(&self, _enabled: bool, _restore_dir: &Path) -> Result<BootShellStatus, PlatformError> {
+        Err(PlatformError::Unsupported)
+    }
+
+    fn open_path_or_explorer(&self, _path: Option<&str>) -> Result<(), PlatformError> {
+        Err(PlatformError::Unsupported)
     }
 }

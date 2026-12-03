@@ -6,6 +6,7 @@ import type {
   AccentColor,
   AppEntry,
   AppSettings,
+  BootShellStatus,
   ConfigExport,
   PolicyMode,
   PolicyStatus,
@@ -16,12 +17,15 @@ interface SettingsDrawerProps {
   open: boolean;
   settings: AppSettings | null;
   policyStatus: PolicyStatus | null;
+  bootShellStatus: BootShellStatus | null;
   hiddenApps: AppEntry[];
   onClose: () => void;
   onUpdateSettings: (next: AppSettings) => void;
   onChangePolicyMode: (mode: PolicyMode) => void;
   onPausePolicy: () => void;
   onSetBraveDefault: () => void;
+  onToggleBootShell: (enabled: boolean) => void;
+  onLaunchDesktop: () => void;
   onUnhideApp: (appId: string) => void;
   onExportConfig: () => Promise<ConfigExport>;
   onImportConfig: (config: ConfigExport) => Promise<void>;
@@ -33,12 +37,15 @@ export function SettingsDrawer({
   open,
   settings,
   policyStatus,
+  bootShellStatus,
   hiddenApps,
   onClose,
   onUpdateSettings,
   onChangePolicyMode,
   onPausePolicy,
   onSetBraveDefault,
+  onToggleBootShell,
+  onLaunchDesktop,
   onUnhideApp,
   onExportConfig,
   onImportConfig,
@@ -446,6 +453,35 @@ export function SettingsDrawer({
               />
             </label>
           </div>
+        </section>
+
+        <section style={sectionStyle}>
+          <span className="mono" style={labelStyle}>
+            Windows Boot Shell
+          </span>
+          <p style={{ margin: 0, fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
+            {bootShellStatus?.enabled
+              ? "Intrepid is set as your Windows sign-in shell instead of explorer.exe. Sign out or reboot to apply."
+              : "Standard Windows desktop (explorer.exe) is active. Enable Boot Shell to launch Intrepid directly on sign-in."}
+          </p>
+          <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+            <Button
+              variant={bootShellStatus?.enabled ? "surface" : "accent"}
+              size="sm"
+              onClick={() => onToggleBootShell(!bootShellStatus?.enabled)}
+            >
+              {bootShellStatus?.enabled ? "Restore Windows Shell" : "Set as Boot Shell"}
+            </Button>
+            <Button variant="surface" size="sm" onClick={onLaunchDesktop}>
+              <FolderOpen size={13} strokeWidth={1.5} />
+              Launch Desktop (explorer.exe)
+            </Button>
+          </div>
+          {bootShellStatus?.restoreScriptPath && (
+            <span className="mono" style={{ fontSize: "var(--text-2xs)", color: "var(--text-tertiary)" }}>
+              Recovery script: {bootShellStatus.restoreScriptPath}
+            </span>
+          )}
         </section>
       </div>
     </div>

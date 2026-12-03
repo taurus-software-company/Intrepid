@@ -1,5 +1,16 @@
 export interface LauncherCommand {
-  id: "rescan" | "settings" | "add" | "youtube" | "lock" | "sleep";
+  id:
+    | "rescan"
+    | "settings"
+    | "add"
+    | "youtube"
+    | "explorer"
+    | "taskmgr"
+    | "terminal"
+    | "lock"
+    | "sleep"
+    | "signout"
+    | "restart";
   label: string;
   hint: string;
 }
@@ -8,10 +19,20 @@ export const LAUNCHER_COMMANDS: LauncherCommand[] = [
   { id: "rescan", label: "Rescan applications", hint: "Discover installed apps" },
   { id: "add", label: "Add application", hint: "Pick an .exe manually" },
   { id: "youtube", label: "Open YouTube player", hint: "Brave app mode" },
-  { id: "settings", label: "Open settings", hint: "Policy, theme, hotkeys" },
+  { id: "settings", label: "Open settings", hint: "Policy, boot shell, theme" },
+  { id: "explorer", label: "Launch Windows desktop", hint: "Start explorer.exe" },
+  { id: "taskmgr", label: "Open Task Manager", hint: "taskmgr.exe" },
+  { id: "terminal", label: "Open Terminal", hint: "Windows Terminal / PowerShell" },
   { id: "lock", label: "Lock workstation", hint: "Windows lock screen" },
   { id: "sleep", label: "Sleep computer", hint: "Suspend Windows" },
+  { id: "signout", label: "Sign out", hint: "End Windows session" },
+  { id: "restart", label: "Restart computer", hint: "Reboot Windows" },
 ];
+
+export function isWindowsPath(input: string): boolean {
+  const trimmed = input.trim();
+  return /^[a-zA-Z]:\\/.test(trimmed) || trimmed.startsWith("\\\\");
+}
 
 export function matchLauncherCommands(query: string): LauncherCommand[] {
   const trimmed = query.trim();

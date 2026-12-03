@@ -4,9 +4,11 @@ import type {
   AppEntry,
   AppGroup,
   AppSettings,
+  BootShellStatus,
   ConfigExport,
   PolicyMode,
   PolicyStatus,
+  SystemStats,
   UpdateAppPayload,
   YoutubeState,
 } from "@/types/ipc";
@@ -18,7 +20,14 @@ export const api = {
   extractMissingIcons: () => invoke<AppEntry[]>("extract_missing_icons"),
   launchApp: (appId: string) => invoke<void>("launch_app", { appId }),
   launchAppAdmin: (appId: string) => invoke<void>("launch_app_admin", { appId }),
-  runSystemAction: (action: "lock" | "sleep") => invoke<void>("run_system_action", { action }),
+  runSystemAction: (
+    action: "lock" | "sleep" | "explorer" | "taskmgr" | "terminal" | "signout" | "restart"
+  ) => invoke<void>("run_system_action", { action }),
+  getBootShellStatus: () => invoke<BootShellStatus>("get_boot_shell_status"),
+  setBootShell: (enabled: boolean) => invoke<BootShellStatus>("set_boot_shell", { enabled }),
+  openPathInExplorer: (path?: string) =>
+    invoke<void>("open_path_in_explorer", { path: path ?? null }),
+  getSystemStats: () => invoke<SystemStats>("get_system_stats"),
   addManualApp: (payload: AddAppPayload) => invoke<AppEntry>("add_manual_app", { payload }),
   updateApp: (payload: UpdateAppPayload) => invoke<AppEntry>("update_app", { payload }),
   deleteApp: (appId: string) => invoke<void>("delete_app", { appId }),
