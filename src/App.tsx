@@ -699,10 +699,32 @@ export function App() {
   const handleExecuteAiAction = async (action: AiAssistantAction) => {
     if (action.kind === "launch_app") {
       await handleLaunch(action.payload);
+    } else if (action.kind === "pin_app") {
+      await handleUpdateApp({ id: action.payload, pinned: true });
+      showToast("App pinned");
+    } else if (action.kind === "unpin_app") {
+      await handleUpdateApp({ id: action.payload, pinned: false });
+      showToast("App unpinned");
+    } else if (action.kind === "hide_app") {
+      await handleUpdateApp({ id: action.payload, hidden: true });
+      showToast("App hidden");
     } else if (action.kind === "create_group") {
       await handleCreateGroup(action.payload);
     } else if (action.kind === "rescan_apps") {
       await handleRescan();
+    } else if (action.kind === "kill_process") {
+      const [pidStr, procName] = action.payload.split(":");
+      const pid = Number(pidStr);
+      if (Number.isFinite(pid) && pid > 0) {
+        await api.killProcess(pid);
+        showToast(`Terminated ${procName || pid}`);
+      }
+    } else if (action.kind === "save_note") {
+      await api.saveNote(action.payload);
+      showToast("Note saved");
+    } else if (action.kind === "start_timer") {
+      const parsed = parseTimerExpression(`timer ${action.payload}`) ?? { seconds: 25 * 60, label: action.payload };
+      handleStartTimer(parsed.seconds, parsed.label);
     } else if (action.kind === "open_youtube") {
       await handleOpenYoutube(action.payload || undefined);
     } else if (action.kind === "open_processes") {

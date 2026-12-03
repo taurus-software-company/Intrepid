@@ -123,6 +123,7 @@ export interface DesktopItem {
   isDir: boolean;
   category: string;
   sizeBytes: number;
+  modifiedAt: number | null;
 }
 
 export interface DesktopCategoryCount {
@@ -135,6 +136,8 @@ export interface DesktopSummary {
   totalFiles: number;
   totalDirs: number;
   totalSizeMb: number;
+  oldFilesCount: number;
+  duplicateCandidates: number;
   canUndo: boolean;
   categories: DesktopCategoryCount[];
   items: DesktopItem[];
@@ -153,14 +156,21 @@ export interface DesktopOrganizeResult {
   operations: DesktopMoveOp[];
 }
 
+export interface AiChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
 export interface AiAssistantAction {
   kind: string;
   label: string;
   payload: string;
+  safe: boolean;
 }
 
 export interface AiAssistantReply {
   message: string;
   providerUsed: string;
+  fallbackNote: string | null;
   actions: AiAssistantAction[];
 }

@@ -18,9 +18,9 @@ use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 use crate::models::{
-    AddAppPayload, AiAssistantReply, AppEntry, AppGroup, AppSettings, BootShellStatus,
-    ConfigExport, DesktopOrganizeResult, DesktopSummary, PolicyMode, PolicyStatus, ProcessInfo,
-    QuickNote, SystemStats, UpdateAppPayload, YoutubeState,
+    AddAppPayload, AiAssistantReply, AiChatMessage, AppEntry, AppGroup, AppSettings,
+    BootShellStatus, ConfigExport, DesktopOrganizeResult, DesktopSummary, PolicyMode, PolicyStatus,
+    ProcessInfo, QuickNote, SystemStats, UpdateAppPayload, YoutubeState,
 };
 use crate::platform::{create_platform_provider, PlatformProvider};
 use crate::policy::PolicyEngine;
@@ -548,7 +548,35 @@ fn undo_desktop_organize(state: State<'_, AppState>) -> Result<usize, String> {
 }
 
 #[tauri::command]
-fn ask_ai_helper(prompt: String, state: State<'_, AppState>) -> Result<AiAssistantReply, String> {
+fn archive_old_desktop_files(
+    days: u64,
+    dry_run: bool,
+    state: State<'_, AppState>,
+) -> Result<DesktopOrganizeResult, String> {
+    assistant::archive_old_desktop_files(&state.app_data_dir, days, dry_run)
+}
+
+#[tauri::command]
+fn clean_empty_desktop_folders() -> Result<usize, String> {
+    assistant::clean_empty_desktop_folders()
+}
+
+#[tauri::command]
+fn create_desktop_folder(name: String) -> Result<String, String> {
+    assistant::create_desktop_folder(&name)
+}
+
+#[tauri::command]
+fn trash_desktop_item(path: String) -> Result<(), String> {
+    assistant::trash_desktop_item(&path)
+}
+
+#[tauri::command]
+fn ask_ai_helper(
+    prompt: String,
+    history: Option<Vec<AiChatMessage>>,
+    state: State<'_, AppState>,
+) -> Result<AiAssistantReply, String> {
     let (settings, apps, groups) = {
         let storage = state.storage.lock().unwrap();
         let settings = storage.load_settings().map_err(|e| e.to_string())?;
@@ -557,23 +585,43 @@ fn ask_ai_helper(prompt: String, state: State<'_, AppState>) -> Result<AiAssista
         (settings, apps, groups)
     };
     let desktop = assistant::scan_desktop(&state.app_data_dir)?;
-    let stats = {
+    let (stats, processes) = {
         let mut sys = state.sys.lock().unwrap();
         sys.refresh_cpu_usage();
         sys.refresh_memory();
+        sys.refresh_processes(ProcessesToUpdate::All, true);
         let gb = 1024.0 * 1024.0 * 1024.0;
-        SystemStats {
+        let stats = SystemStats {
             cpu_percent: sys.global_cpu_usage(),
             memory_used_gb: (sys.used_memory() as f64) / gb,
             memory_total_gb: (sys.total_memory() as f64) / gb,
-        }
+        };
+        let mut procs: Vec<ProcessInfo> = sys
+            .processes()
+            .iter()
+            .map(|(pid, proc_info)| ProcessInfo {
+                pid: pid.as_u32(),
+                name: proc_info.name().to_string_lossy().to_string(),
+                memory_mb: (proc_info.memory() as f64) / (1024.0 * 1024.0),
+                cpu_percent: proc_info.cpu_usage(),
+            })
+            .collect();
+        procs.sort_by(|a, b| {
+            b.memory_mb
+                .partial_cmp(&a.memory_mb)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        procs.truncate(20);
+        (stats, procs)
     };
     Ok(assistant::run_ai_helper(
         &prompt,
+        &history.unwrap_or_default(),
         &settings,
         &apps,
         &groups,
         &desktop,
+        &processes,
         &stats,
         &state.app_data_dir,
     ))
@@ -736,6 +784,10 @@ pub fn run() {
             scan_desktop,
             organize_desktop,
             undo_desktop_organize,
+            archive_old_desktop_files,
+            clean_empty_desktop_folders,
+            create_desktop_folder,
+            trash_desktop_item,
             ask_ai_helper,
             close_youtube_player,
             export_config,

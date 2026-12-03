@@ -213,6 +213,7 @@ pub struct DesktopItem {
     pub is_dir: bool,
     pub category: String,
     pub size_bytes: u64,
+    pub modified_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -229,6 +230,8 @@ pub struct DesktopSummary {
     pub total_files: usize,
     pub total_dirs: usize,
     pub total_size_mb: f64,
+    pub old_files_count: usize,
+    pub duplicate_candidates: usize,
     pub can_undo: bool,
     pub categories: Vec<DesktopCategoryCount>,
     pub items: Vec<DesktopItem>,
@@ -253,10 +256,19 @@ pub struct DesktopOrganizeResult {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct AiChatMessage {
+    pub role: String,
+    pub content: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AiAssistantAction {
     pub kind: String,
     pub label: String,
     pub payload: String,
+    #[serde(default)]
+    pub safe: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -264,5 +276,6 @@ pub struct AiAssistantAction {
 pub struct AiAssistantReply {
     pub message: String,
     pub provider_used: String,
+    pub fallback_note: Option<String>,
     pub actions: Vec<AiAssistantAction>,
 }

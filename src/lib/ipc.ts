@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type {
   AddAppPayload,
   AiAssistantReply,
+  AiChatMessage,
   AppEntry,
   AppGroup,
   AppSettings,
@@ -55,7 +56,13 @@ export const api = {
   organizeDesktop: (dryRun: boolean, keepShortcuts = true) =>
     invoke<DesktopOrganizeResult>("organize_desktop", { dryRun, keepShortcuts }),
   undoDesktopOrganize: () => invoke<number>("undo_desktop_organize"),
-  askAiHelper: (prompt: string) => invoke<AiAssistantReply>("ask_ai_helper", { prompt }),
+  archiveOldDesktopFiles: (days: number, dryRun: boolean) =>
+    invoke<DesktopOrganizeResult>("archive_old_desktop_files", { days, dryRun }),
+  cleanEmptyDesktopFolders: () => invoke<number>("clean_empty_desktop_folders"),
+  createDesktopFolder: (name: string) => invoke<string>("create_desktop_folder", { name }),
+  trashDesktopItem: (path: string) => invoke<void>("trash_desktop_item", { path }),
+  askAiHelper: (prompt: string, history?: AiChatMessage[]) =>
+    invoke<AiAssistantReply>("ask_ai_helper", { prompt, history: history ?? null }),
   setBraveAsDefault: () => invoke<void>("set_brave_as_default"),
   openUrlInBrave: (url: string) => invoke<void>("open_url_in_brave", { url }),
   openYoutubePlayer: (url?: string) =>
