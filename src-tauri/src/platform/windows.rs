@@ -393,6 +393,87 @@ impl PlatformProvider for WindowsPlatform {
         }
         Ok(())
     }
+
+    fn apply_strict_ifeo(&self, blocked_processes: &[String], restore_dir: &Path) -> Result<(), PlatformError> {
+        let _ = std::fs::create_dir_all(restore_dir);
+        let safe_names: Vec<String> = blocked_processes
+            .iter()
+            .map(|p| p.trim().to_ascii_lowercase())
+            .filter(|p| !p.is_empty() && p.ends_with(".exe") && p != "brave.exe")
+            .filter(|p| p.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_' || c == '-'))
+            .collect();
+
+        if safe_names.is_empty() {
+            return Err(PlatformError::Launch("No valid browser process names to lock.".into()));
+        }
+
+        // Always write the full rollback script before applying any IFEO rules
+        let rollback_path = restore_dir.join("rollback-browsers.bat");
+        let mut rollback_lines = vec!["@echo off".to_string()];
+        let mut apply_lines = vec!["@echo off".to_string()];
+
+        for exe in &safe_names {
+            let key = format!(
+                "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\{exe}"
+            );
+            rollback_lines.push(format!("reg delete \"{key}\" /v Debugger /f >nul 2>&1"));
+            apply_lines.push(format!(
+                "reg add \"{key}\" /v Debugger /t REG_SZ /d \"systray.exe\" /f"
+            ));
+        }
+        std::fs::write(&rollback_path, rollback_lines.join("\r\n") + "\r\n")?;
+
+        let apply_path = restore_dir.join("apply-strict-browsers.bat");
+        std::fs::write(&apply_path, apply_lines.join("\r\n") + "\r\n")?;
+
+        let apply_escaped = apply_path.to_string_lossy().replace('\'', "''");
+        let status = Command::new("powershell")
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                &format!(
+                    "$p = Start-Process -FilePath cmd.exe -ArgumentList '/c', '\"{apply_escaped}\"' -Verb RunAs -PassThru -Wait; exit $p.ExitCode"
+                ),
+            ])
+            .creation_flags(CREATE_NO_WINDOW)
+            .status()
+            .map_err(|e| PlatformError::Launch(format!("UAC elevation failed: {e}")))?;
+
+        if !status.success() {
+            return Err(PlatformError::Launch(
+                "Strict mode elevation was cancelled or failed.".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    fn rollback_strict_ifeo(&self, restore_dir: &Path) -> Result<(), PlatformError> {
+        let rollback_path = restore_dir.join("rollback-browsers.bat");
+        if !rollback_path.exists() {
+            return Ok(());
+        }
+        let rollback_escaped = rollback_path.to_string_lossy().replace('\'', "''");
+        let status = Command::new("powershell")
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                &format!(
+                    "$p = Start-Process -FilePath cmd.exe -ArgumentList '/c', '\"{rollback_escaped}\"' -Verb RunAs -PassThru -Wait; exit $p.ExitCode"
+                ),
+            ])
+            .creation_flags(CREATE_NO_WINDOW)
+            .status()
+            .map_err(|e| PlatformError::Launch(format!("Rollback elevation failed: {e}")))?;
+
+        if !status.success() {
+            return Err(PlatformError::Launch(
+                "Rollback elevation was cancelled or failed.".into(),
+            ));
+        }
+        Ok(())
+    }
 }
 
 fn scan_start_menu_shortcuts(out: &mut Vec<AppEntry>, seen: &mut HashSet<String>) {

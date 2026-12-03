@@ -23,6 +23,11 @@ export interface AppGroup {
   sortOrder: number;
 }
 
+export interface PolicyBlockEvent {
+  processName: string;
+  timestamp: number;
+}
+
 export interface PolicyStatus {
   mode: PolicyMode;
   braveInstalled: boolean;
@@ -30,6 +35,7 @@ export interface PolicyStatus {
   watcherRunning: boolean;
   blockedProcesses: string[];
   terminatedCount: number;
+  recentBlocks: PolicyBlockEvent[];
 }
 
 export interface YoutubeState {
@@ -91,4 +97,18 @@ export interface SystemStats {
   cpuPercent: number;
   memoryUsedGb: number;
   memoryTotalGb: number;
+}
+
+export interface QuickNote {
+  id: string;
+  content: string;
+  pinned: boolean;
+  updatedAt: number;
+}
+
+export interface ProcessInfo {
+  pid: number;
+  name: string;
+  memoryMb: number;
+  cpuPercent: number;
 }

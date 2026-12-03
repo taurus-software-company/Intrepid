@@ -102,9 +102,48 @@ export function PolicyChip({
               </div>
             ) : (
               <div className="mono" style={{ fontSize: "var(--text-2xs)", color: "var(--text-tertiary)" }}>
-                {status.mode === "guard"
-                  ? `Watcher active · ${status.terminatedCount} blocked`
-                  : "Soft mode · routing links to Brave"}
+                {status.mode === "strict"
+                  ? `Strict IFEO active · ${status.terminatedCount} blocked`
+                  : status.mode === "guard"
+                    ? `Watcher active · ${status.terminatedCount} blocked`
+                    : "Soft mode · routing links to Brave"}
+              </div>
+            )}
+
+            {status.recentBlocks && status.recentBlocks.length > 0 && (
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "2px",
+                  padding: "var(--space-2)",
+                  borderRadius: "var(--radius-sm)",
+                  background: "var(--bg-app)",
+                  border: "var(--border-width) solid var(--border-subtle)",
+                  maxHeight: "96px",
+                  overflowY: "auto",
+                }}
+              >
+                <span className="mono" style={{ fontSize: "var(--text-2xs)", color: "var(--text-tertiary)" }}>
+                  Recent blocks
+                </span>
+                {status.recentBlocks.slice(0, 5).map((ev, i) => (
+                  <div
+                    key={`${ev.processName}-${ev.timestamp}-${i}`}
+                    className="mono"
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontSize: "var(--text-2xs)",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    <span>{ev.processName}</span>
+                    <span style={{ color: "var(--text-tertiary)" }}>
+                      {new Date(ev.timestamp * 1000).toLocaleTimeString()}
+                    </span>
+                  </div>
+                ))}
               </div>
             )}
 

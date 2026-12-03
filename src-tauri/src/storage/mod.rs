@@ -2,7 +2,8 @@ use std::path::Path;
 use rusqlite::{params, Connection};
 
 use crate::models::{
-    AddAppPayload, AppEntry, AppGroup, AppSettings, AppSource, ConfigExport, UpdateAppPayload,
+    AddAppPayload, AppEntry, AppGroup, AppSettings, AppSource, ConfigExport, QuickNote,
+    UpdateAppPayload,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -54,6 +55,12 @@ impl Storage {
             CREATE TABLE IF NOT EXISTS settings (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS notes (
+                id TEXT PRIMARY KEY,
+                content TEXT NOT NULL,
+                pinned INTEGER NOT NULL DEFAULT 0,
+                updated_at INTEGER NOT NULL
             );
             INSERT OR IGNORE INTO groups (id, name, sort_order) VALUES
                 ('all', 'All Apps', 0),
@@ -391,6 +398,69 @@ impl Storage {
             params![raw_settings],
         )?;
         tx.commit()?;
+        Ok(())
+    }
+
+    pub fn list_notes(&self) -> Result<Vec<QuickNote>, StorageError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, content, pinned, updated_at FROM notes ORDER BY pinned DESC, updated_at DESC",
+        )?;
+        let rows = stmt.query_map([], |row| {
+            Ok(QuickNote {
+                id: row.get(0)?,
+                content: row.get(1)?,
+                pinned: row.get::<_, i64>(2)? != 0,
+                updated_at: row.get(3)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<Vec<_>, _>>()?)
+    }
+
+    pub fn save_note(&self, id: Option<String>, content: &str) -> Result<QuickNote, StorageError> {
+        let trimmed = content.trim();
+        if trimmed.is_empty() {
+            return Err(StorageError::Invalid("Note content cannot be empty.".into()));
+        }
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or(0);
+        let note_id = id.unwrap_or_else(|| {
+            let ms = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_millis())
+                .unwrap_or(0);
+            format!("note-{ms}")
+        });
+        self.conn.execute(
+            "INSERT INTO notes (id, content, pinned, updated_at) VALUES (?1, ?2, 0, ?3)
+             ON CONFLICT(id) DO UPDATE SET content = excluded.content, updated_at = excluded.updated_at",
+            params![note_id, trimmed, now],
+        )?;
+        let pinned: bool = self
+            .conn
+            .query_row("SELECT pinned FROM notes WHERE id = ?1", params![note_id], |r| {
+                Ok(r.get::<_, i64>(0)? != 0)
+            })
+            .unwrap_or(false);
+        Ok(QuickNote {
+            id: note_id,
+            content: trimmed.to_string(),
+            pinned,
+            updated_at: now,
+        })
+    }
+
+    pub fn toggle_pin_note(&self, id: &str) -> Result<(), StorageError> {
+        self.conn.execute(
+            "UPDATE notes SET pinned = CASE WHEN pinned = 0 THEN 1 ELSE 0 END WHERE id = ?1",
+            params![id],
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_note(&self, id: &str) -> Result<(), StorageError> {
+        self.conn.execute("DELETE FROM notes WHERE id = ?1", params![id])?;
         Ok(())
     }
 }

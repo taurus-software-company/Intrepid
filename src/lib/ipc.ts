@@ -8,6 +8,8 @@ import type {
   ConfigExport,
   PolicyMode,
   PolicyStatus,
+  ProcessInfo,
+  QuickNote,
   SystemStats,
   UpdateAppPayload,
   YoutubeState,
@@ -38,6 +40,14 @@ export const api = {
   getPolicyStatus: () => invoke<PolicyStatus>("get_policy_status"),
   setPolicyMode: (mode: PolicyMode) => invoke<PolicyStatus>("set_policy_mode", { mode }),
   pausePolicy: () => invoke<PolicyStatus>("pause_policy"),
+  rollbackStrictPolicy: () => invoke<PolicyStatus>("rollback_strict_policy"),
+  listNotes: () => invoke<QuickNote[]>("list_notes"),
+  saveNote: (content: string, id?: string) =>
+    invoke<QuickNote>("save_note", { id: id ?? null, content }),
+  togglePinNote: (id: string) => invoke<void>("toggle_pin_note", { id }),
+  deleteNote: (id: string) => invoke<void>("delete_note", { id }),
+  listProcesses: () => invoke<ProcessInfo[]>("list_processes"),
+  killProcess: (pid: number) => invoke<void>("kill_process", { pid }),
   setBraveAsDefault: () => invoke<void>("set_brave_as_default"),
   openUrlInBrave: (url: string) => invoke<void>("open_url_in_brave", { url }),
   openYoutubePlayer: (url?: string) =>

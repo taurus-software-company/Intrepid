@@ -41,6 +41,8 @@ pub trait PlatformProvider: Send + Sync {
     fn get_boot_shell_status(&self, restore_dir: &Path) -> BootShellStatus;
     fn set_boot_shell(&self, enabled: bool, restore_dir: &Path) -> Result<BootShellStatus, PlatformError>;
     fn open_path_or_explorer(&self, path: Option<&str>) -> Result<(), PlatformError>;
+    fn apply_strict_ifeo(&self, blocked_processes: &[String], restore_dir: &Path) -> Result<(), PlatformError>;
+    fn rollback_strict_ifeo(&self, restore_dir: &Path) -> Result<(), PlatformError>;
 }
 
 pub fn create_platform_provider() -> Box<dyn PlatformProvider> {
@@ -116,6 +118,14 @@ impl PlatformProvider for StubPlatform {
     }
 
     fn open_path_or_explorer(&self, _path: Option<&str>) -> Result<(), PlatformError> {
+        Err(PlatformError::Unsupported)
+    }
+
+    fn apply_strict_ifeo(&self, _blocked_processes: &[String], _restore_dir: &Path) -> Result<(), PlatformError> {
+        Err(PlatformError::Unsupported)
+    }
+
+    fn rollback_strict_ifeo(&self, _restore_dir: &Path) -> Result<(), PlatformError> {
         Err(PlatformError::Unsupported)
     }
 }

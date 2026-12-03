@@ -12,13 +12,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use sysinfo::System;
+use sysinfo::{Pid, ProcessesToUpdate, System};
 use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 use crate::models::{
     AddAppPayload, AppEntry, AppGroup, AppSettings, BootShellStatus, ConfigExport, PolicyMode,
-    PolicyStatus, SystemStats, UpdateAppPayload, YoutubeState,
+    PolicyStatus, ProcessInfo, QuickNote, SystemStats, UpdateAppPayload, YoutubeState,
 };
 use crate::platform::{create_platform_provider, PlatformProvider};
 use crate::policy::PolicyEngine;
@@ -183,6 +183,20 @@ fn get_policy_status(state: State<'_, AppState>) -> PolicyStatus {
 
 #[tauri::command]
 fn set_policy_mode(mode: PolicyMode, state: State<'_, AppState>) -> Result<PolicyStatus, String> {
+    let prev_mode = state.policy.status(state.platform.as_ref()).mode;
+    if mode == PolicyMode::Strict && prev_mode != PolicyMode::Strict {
+        let blocked = state.policy.blocked_processes_snapshot();
+        state
+            .platform
+            .apply_strict_ifeo(&blocked, &state.app_data_dir)
+            .map_err(|e| e.to_string())?;
+    } else if prev_mode == PolicyMode::Strict && mode != PolicyMode::Strict {
+        state
+            .platform
+            .rollback_strict_ifeo(&state.app_data_dir)
+            .map_err(|e| e.to_string())?;
+    }
+
     state.policy.set_mode(mode)?;
     let storage = state.storage.lock().unwrap();
     let mut settings = storage.load_settings().map_err(|e| e.to_string())?;
@@ -400,12 +414,111 @@ fn open_url_in_brave(url: String, state: State<'_, AppState>) -> Result<(), Stri
 
 #[tauri::command]
 fn pause_policy(state: State<'_, AppState>) -> Result<PolicyStatus, String> {
+    let prev_mode = state.policy.status(state.platform.as_ref()).mode;
+    if prev_mode == PolicyMode::Strict {
+        let _ = state.platform.rollback_strict_ifeo(&state.app_data_dir);
+    }
     state.policy.pause_policy();
     let storage = state.storage.lock().unwrap();
     let mut settings = storage.load_settings().map_err(|e| e.to_string())?;
     settings.policy_mode = PolicyMode::Soft;
     storage.save_settings(&settings).map_err(|e| e.to_string())?;
     Ok(state.policy.status(state.platform.as_ref()))
+}
+
+#[tauri::command]
+fn rollback_strict_policy(state: State<'_, AppState>) -> Result<PolicyStatus, String> {
+    state
+        .platform
+        .rollback_strict_ifeo(&state.app_data_dir)
+        .map_err(|e| e.to_string())?;
+    state.policy.set_mode(PolicyMode::Guard)?;
+    let storage = state.storage.lock().unwrap();
+    let mut settings = storage.load_settings().map_err(|e| e.to_string())?;
+    settings.policy_mode = PolicyMode::Guard;
+    storage.save_settings(&settings).map_err(|e| e.to_string())?;
+    Ok(state.policy.status(state.platform.as_ref()))
+}
+
+#[tauri::command]
+fn list_notes(state: State<'_, AppState>) -> Result<Vec<QuickNote>, String> {
+    state
+        .storage
+        .lock()
+        .unwrap()
+        .list_notes()
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn save_note(
+    id: Option<String>,
+    content: String,
+    state: State<'_, AppState>,
+) -> Result<QuickNote, String> {
+    state
+        .storage
+        .lock()
+        .unwrap()
+        .save_note(id, &content)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn toggle_pin_note(id: String, state: State<'_, AppState>) -> Result<(), String> {
+    state
+        .storage
+        .lock()
+        .unwrap()
+        .toggle_pin_note(&id)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn delete_note(id: String, state: State<'_, AppState>) -> Result<(), String> {
+    state
+        .storage
+        .lock()
+        .unwrap()
+        .delete_note(&id)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn list_processes(state: State<'_, AppState>) -> Vec<ProcessInfo> {
+    let mut sys = state.sys.lock().unwrap();
+    sys.refresh_processes(ProcessesToUpdate::All, true);
+    let mut procs: Vec<ProcessInfo> = sys
+        .processes()
+        .iter()
+        .map(|(pid, proc_info)| ProcessInfo {
+            pid: pid.as_u32(),
+            name: proc_info.name().to_string_lossy().to_string(),
+            memory_mb: (proc_info.memory() as f64) / (1024.0 * 1024.0),
+            cpu_percent: proc_info.cpu_usage(),
+        })
+        .collect();
+    procs.sort_by(|a, b| {
+        b.memory_mb
+            .partial_cmp(&a.memory_mb)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    procs.truncate(60);
+    procs
+}
+
+#[tauri::command]
+fn kill_process(pid: u32, state: State<'_, AppState>) -> Result<(), String> {
+    let mut sys = state.sys.lock().unwrap();
+    sys.refresh_processes(ProcessesToUpdate::All, true);
+    let target = Pid::from_u32(pid);
+    if let Some(proc_info) = sys.process(target) {
+        if proc_info.kill() {
+            return Ok(());
+        }
+        return Err(format!("Failed to terminate process {pid} (may require administrator elevation)."));
+    }
+    Err(format!("Process {pid} is no longer running."))
 }
 
 #[tauri::command]
@@ -556,6 +669,13 @@ pub fn run() {
             set_brave_as_default,
             open_url_in_brave,
             pause_policy,
+            rollback_strict_policy,
+            list_notes,
+            save_note,
+            toggle_pin_note,
+            delete_note,
+            list_processes,
+            kill_process,
             close_youtube_player,
             export_config,
             import_config,

@@ -1,4 +1,15 @@
-import { Keyboard, LayoutGrid, List, MoreHorizontal, Pin, Plus, RefreshCw, Trash2 } from "lucide-react";
+import {
+  Activity,
+  Keyboard,
+  LayoutGrid,
+  List,
+  MoreHorizontal,
+  Pin,
+  Plus,
+  RefreshCw,
+  StickyNote,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/ui/Button";
 import type { AppEntry, AppGroup, ViewMode } from "@/types/ipc";
@@ -16,6 +27,8 @@ interface GroupSidebarProps {
   onDropAppToGroup: (appId: string, groupId: string) => void;
   onOpenSettings: () => void;
   onOpenShortcuts: () => void;
+  onOpenNotes: () => void;
+  onOpenProcesses: () => void;
 }
 
 export function GroupSidebar({
@@ -29,6 +42,8 @@ export function GroupSidebar({
   onDropAppToGroup,
   onOpenSettings,
   onOpenShortcuts,
+  onOpenNotes,
+  onOpenProcesses,
 }: GroupSidebarProps) {
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
@@ -259,7 +274,13 @@ export function GroupSidebar({
         <Button variant="ghost" size="sm" onClick={onOpenSettings} style={{ flex: 1, justifyContent: "flex-start" }}>
           Settings
         </Button>
-        <Button variant="ghost" size="sm" onClick={onOpenShortcuts} aria-label="Keyboard shortcuts (F1)">
+        <Button variant="ghost" size="sm" onClick={onOpenNotes} aria-label="Quick notes (Ctrl+J)" title="Quick notes (Ctrl+J)">
+          <StickyNote size={14} strokeWidth={1.5} />
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onOpenProcesses} aria-label="Process manager (Ctrl+Shift+P)" title="Process manager (Ctrl+Shift+P)">
+          <Activity size={14} strokeWidth={1.5} />
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onOpenShortcuts} aria-label="Keyboard shortcuts (F1)" title="Shortcuts (F1)">
           <Keyboard size={14} strokeWidth={1.5} />
         </Button>
       </div>

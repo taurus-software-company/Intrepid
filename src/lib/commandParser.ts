@@ -4,6 +4,12 @@ export interface LauncherCommand {
   | "settings"
   | "add"
   | "youtube"
+  | "notes"
+  | "ps"
+  | "uuid"
+  | "now"
+  | "pass"
+  | "timer"
   | "shortcuts"
   | "explorer"
   | "taskmgr"
@@ -20,6 +26,12 @@ export const LAUNCHER_COMMANDS: LauncherCommand[] = [
   { id: "rescan", label: "Rescan applications", hint: "Discover installed apps" },
   { id: "add", label: "Add app or web link", hint: "Pick .exe or https:// URL" },
   { id: "youtube", label: "Open YouTube player", hint: "Brave app mode" },
+  { id: "notes", label: "Quick notes scratchpad", hint: "Local SQLite notes (Ctrl+J)" },
+  { id: "ps", label: "Process manager", hint: "Inspect & kill tasks (Ctrl+Shift+P)" },
+  { id: "uuid", label: "Generate UUID v4", hint: "Copy random UUID" },
+  { id: "now", label: "Current timestamp", hint: "Copy Unix epoch & ISO" },
+  { id: "pass", label: "Generate password", hint: "Copy 20-char random password" },
+  { id: "timer", label: "Start 25m focus timer", hint: "Or type: timer 5m / 90s" },
   { id: "shortcuts", label: "Keyboard shortcuts", hint: "View all hotkeys (F1)" },
   { id: "settings", label: "Open settings", hint: "Policy, boot shell, theme" },
   { id: "explorer", label: "Launch Windows desktop", hint: "Start explorer.exe" },
@@ -52,7 +64,23 @@ export function matchLauncherCommands(query: string): LauncherCommand[] {
  */
 export function evaluateMathExpression(input: string): string | null {
   const expr = input.trim();
-  if (!expr || !/[+\-*/%^()]/.test(expr)) return null;
+  if (!expr) return null;
+
+  // Percentage expressions: "15% of 240", "240 + 15%", "240 - 15%"
+  const pctOf = expr.match(/^(-?\d+(?:\.\d+)?)\s*%\s+of\s+(-?\d+(?:\.\d+)?)$/i);
+  if (pctOf) {
+    const val = (Number(pctOf[1]) / 100) * Number(pctOf[2]);
+    if (Number.isFinite(val)) return String(Math.round(val * 1e10) / 1e10);
+  }
+  const pctAddSub = expr.match(/^(-?\d+(?:\.\d+)?)\s*([+-])\s*(-?\d+(?:\.\d+)?)\s*%$/);
+  if (pctAddSub) {
+    const base = Number(pctAddSub[1]);
+    const pct = Number(pctAddSub[3]) / 100;
+    const val = pctAddSub[2] === "+" ? base * (1 + pct) : base * (1 - pct);
+    if (Number.isFinite(val)) return String(Math.round(val * 1e10) / 1e10);
+  }
+
+  if (!/[+\-*/%^()]/.test(expr)) return null;
   if (!/^[0-9+\-*/%^().\s]+$/.test(expr)) return null;
 
   let pos = 0;
@@ -251,4 +279,131 @@ export function evaluateUnitConversion(input: string): string | null {
   }
 
   return null;
+}
+
+/**
+ * Converts #RGB / #RRGGBB hex colors to rgb(...) and vice versa.
+ */
+export function evaluateColorConversion(input: string): { display: string; hex: string } | null {
+  const trimmed = input.trim();
+  const hexMatch = trimmed.match(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/);
+  if (hexMatch) {
+    let raw = hexMatch[1];
+    if (raw.length === 3) {
+      raw = raw[0] + raw[0] + raw[1] + raw[1] + raw[2] + raw[2];
+    }
+    const r = parseInt(raw.slice(0, 2), 16);
+    const g = parseInt(raw.slice(2, 4), 16);
+    const b = parseInt(raw.slice(4, 6), 16);
+    return { display: `rgb(${r}, ${g}, ${b})`, hex: `#${raw.toUpperCase()}` };
+  }
+
+  const rgbMatch = trimmed.match(/^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/i);
+  if (rgbMatch) {
+    const r = Number(rgbMatch[1]);
+    const g = Number(rgbMatch[2]);
+    const b = Number(rgbMatch[3]);
+    if (r <= 255 && g <= 255 && b <= 255) {
+      const hex =
+        "#" +
+        [r, g, b]
+          .map((n) => n.toString(16).padStart(2, "0").toUpperCase())
+          .join("");
+      return { display: hex, hex };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Evaluates built-in text utilities: b64 <text>, unb64 <b64>, urlenc <text>, urldec <text>, len <text>.
+ */
+export function evaluateUtilityExpression(input: string): { label: string; value: string } | null {
+  const trimmed = input.trim();
+  const match = trimmed.match(/^(b64|unb64|urlenc|urldec|len)\s+(.+)$/i);
+  if (!match) return null;
+
+  const cmd = match[1].toLowerCase();
+  const arg = match[2];
+
+  try {
+    if (cmd === "b64") {
+      const bytes = new TextEncoder().encode(arg);
+      let bin = "";
+      for (const b of bytes) bin += String.fromCharCode(b);
+      return { label: "Base64", value: btoa(bin) };
+    }
+    if (cmd === "unb64") {
+      const bin = atob(arg.trim());
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return { label: "Decoded", value: new TextDecoder().decode(bytes) };
+    }
+    if (cmd === "urlenc") {
+      return { label: "URL encoded", value: encodeURIComponent(arg) };
+    }
+    if (cmd === "urldec") {
+      return { label: "URL decoded", value: decodeURIComponent(arg) };
+    }
+    if (cmd === "len") {
+      const words = arg.trim() ? arg.trim().split(/\s+/).length : 0;
+      return { label: "Length", value: `${arg.length} chars · ${words} words` };
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+/**
+ * Parses timer inputs like "timer 5m", "timer 90s", "timer 15", or ">timer 25m".
+ */
+export function parseTimerExpression(input: string): { seconds: number; label: string } | null {
+  const m = input
+    .trim()
+    .toLowerCase()
+    .match(/^>?timer\s+(\d+(?:\.\d+)?)\s*(s|sec|m|min|h|hr)?$/);
+  if (!m) return null;
+  const amount = Number(m[1]);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const unit = m[2] ?? "m";
+  const mult = unit.startsWith("h") ? 3600 : unit.startsWith("s") ? 1 : 60;
+  const seconds = Math.round(amount * mult);
+  if (seconds <= 0 || seconds > 86_400) return null;
+  return { seconds, label: `${m[1]}${unit}` };
+}
+
+export function generateStrongPassword(length = 20): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_";
+  const buf = new Uint32Array(length);
+  crypto.getRandomValues(buf);
+  let out = "";
+  for (let i = 0; i < length; i++) {
+    out += alphabet[buf[i] % alphabet.length];
+  }
+  return out;
+}
+
+export function playTimerChime(): void {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [587.33, 880].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+      gain.gain.setValueAtTime(0.08, now + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.14);
+      osc.stop(now + idx * 0.14 + 0.36);
+    });
+  } catch {
+    // Ignore audio errors if blocked
+  }
 }

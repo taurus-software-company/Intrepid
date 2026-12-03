@@ -59,6 +59,13 @@ pub struct AppGroup {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct PolicyBlockEvent {
+    pub process_name: String,
+    pub timestamp: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PolicyStatus {
     pub mode: PolicyMode,
     pub brave_installed: bool,
@@ -66,6 +73,7 @@ pub struct PolicyStatus {
     pub watcher_running: bool,
     pub blocked_processes: Vec<String>,
     pub terminated_count: u64,
+    pub recent_blocks: Vec<PolicyBlockEvent>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -169,4 +177,22 @@ pub struct SystemStats {
     pub cpu_percent: f32,
     pub memory_used_gb: f64,
     pub memory_total_gb: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QuickNote {
+    pub id: String,
+    pub content: String,
+    pub pinned: bool,
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProcessInfo {
+    pub pid: u32,
+    pub name: String,
+    pub memory_mb: f64,
+    pub cpu_percent: f32,
 }

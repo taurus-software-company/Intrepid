@@ -4,15 +4,22 @@ import { ActionPalette } from "@/features/library/ActionPalette";
 import { AppModal } from "@/features/library/AppModal";
 import { GroupSidebar, LibraryView, type SortMode } from "@/features/library/LibraryView";
 import { ShortcutsModal } from "@/features/library/ShortcutsModal";
+import { NotesDrawer } from "@/features/notes/NotesDrawer";
 import { NowPlayingStrip } from "@/features/player/NowPlayingStrip";
 import { PolicyChip } from "@/features/policy/PolicyChip";
 import { CommandBar } from "@/features/search/CommandBar";
 import { SettingsDrawer } from "@/features/settings/SettingsDrawer";
+import { ProcessManagerModal } from "@/features/system/ProcessManagerModal";
 import {
+  evaluateColorConversion,
   evaluateMathExpression,
   evaluateUnitConversion,
+  evaluateUtilityExpression,
+  generateStrongPassword,
   isWindowsPath,
   matchLauncherCommands,
+  parseTimerExpression,
+  playTimerChime,
   type LauncherCommand,
 } from "@/lib/commandParser";
 import { rankApps } from "@/lib/fuzzy";
@@ -47,12 +54,15 @@ export function App() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [processesOpen, setProcessesOpen] = useState(false);
   const [appModalOpen, setAppModalOpen] = useState(false);
   const [editingApp, setEditingApp] = useState<AppEntry | null>(null);
   const [actionApp, setActionApp] = useState<AppEntry | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [copiedResult, setCopiedResult] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [timerRemaining, setTimerRemaining] = useState<number | null>(null);
   const [bootShellStatus, setBootShellStatus] = useState<BootShellStatus | null>(null);
   const [systemStats, setSystemStats] = useState<SystemStats | null>(null);
 
@@ -88,6 +98,34 @@ export function App() {
     }, 4000);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (timerRemaining === null) return;
+    if (timerRemaining <= 0) {
+      setTimerRemaining(null);
+      playTimerChime();
+      showToast("Focus timer finished");
+      return;
+    }
+    const id = window.setTimeout(() => {
+      setTimerRemaining((s) => (s !== null ? s - 1 : null));
+    }, 1000);
+    return () => window.clearTimeout(id);
+  }, [timerRemaining]);
+
+  useEffect(() => {
+    if (timerRemaining === null) return;
+    if (timerRemaining <= 0) {
+      setTimerRemaining(null);
+      playTimerChime();
+      showToast("Focus timer finished");
+      return;
+    }
+    const id = window.setTimeout(() => {
+      setTimerRemaining((s) => (s !== null ? s - 1 : null));
+    }, 1000);
+    return () => window.clearTimeout(id);
+  }, [timerRemaining]);
 
   useEffect(() => {
     void (async () => {
@@ -195,6 +233,18 @@ export function App() {
     () => (mathResult === null ? evaluateUnitConversion(query) : null),
     [query, mathResult]
   );
+  const colorResult = useMemo(
+    () => (mathResult === null && conversionResult === null ? evaluateColorConversion(query) : null),
+    [query, mathResult, conversionResult]
+  );
+  const utilityResult = useMemo(
+    () =>
+      mathResult === null && conversionResult === null && colorResult === null
+        ? evaluateUtilityExpression(query)
+        : null,
+    [query, mathResult, conversionResult, colorResult]
+  );
+  const timerSpec = useMemo(() => parseTimerExpression(query), [query]);
   const matchedCommands = useMemo(() => matchLauncherCommands(query), [query]);
   const localPath = useMemo(
     () => (isWindowsPath(query) ? query.trim() : null),
@@ -210,6 +260,9 @@ export function App() {
     if (
       mathResult === null &&
       conversionResult === null &&
+      colorResult === null &&
+      utilityResult === null &&
+      timerSpec === null &&
       matchedCommands.length === 0 &&
       localPath === null &&
       !trimmed.startsWith(">") &&
@@ -220,7 +273,17 @@ export function App() {
       return trimmed;
     }
     return null;
-  }, [query, mathResult, conversionResult, matchedCommands.length, localPath, filteredApps.length]);
+  }, [
+    query,
+    mathResult,
+    conversionResult,
+    colorResult,
+    utilityResult,
+    timerSpec,
+    matchedCommands.length,
+    localPath,
+    filteredApps.length,
+  ]);
 
   useEffect(() => {
     setSelectedIndex(0);
@@ -239,6 +302,10 @@ export function App() {
           setActionApp(null);
         } else if (shortcutsOpen) {
           setShortcutsOpen(false);
+        } else if (processesOpen) {
+          setProcessesOpen(false);
+        } else if (notesOpen) {
+          setNotesOpen(false);
         } else if (appModalOpen) {
           setAppModalOpen(false);
         } else if (settingsOpen) {
@@ -255,7 +322,19 @@ export function App() {
         return;
       }
 
-      if (settingsOpen || appModalOpen || actionApp || shortcutsOpen) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        setNotesOpen((v) => !v);
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        setProcessesOpen((v) => !v);
+        return;
+      }
+
+      if (settingsOpen || appModalOpen || actionApp || shortcutsOpen || notesOpen || processesOpen) return;
 
       if (e.key === "/" && document.activeElement !== searchRef.current && !isInput) {
         e.preventDefault();
@@ -350,6 +429,18 @@ export function App() {
       const next = await api.pausePolicy();
       setPolicyStatus(next);
       if (settings) setSettings({ ...settings, policyMode: "soft" });
+      showToast("Browser policy paused");
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleRollbackStrict = async () => {
+    try {
+      const next = await api.rollbackStrictPolicy();
+      setPolicyStatus(next);
+      if (settings) setSettings({ ...settings, policyMode: "guard" });
+      showToast("Strict IFEO rules rolled back");
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : String(err));
     }
@@ -400,13 +491,19 @@ export function App() {
   };
 
   const handleCopyResult = () => {
-    const val = mathResult ?? conversionResult;
+    const val = mathResult ?? conversionResult ?? colorResult?.display ?? utilityResult?.value ?? null;
     if (val === null) return;
     void navigator.clipboard.writeText(val).then(() => {
       setCopiedResult(true);
       showToast(`Copied ${val}`);
       setTimeout(() => setCopiedResult(false), 1200);
     });
+  };
+
+  const handleStartTimer = (seconds: number, label: string) => {
+    setTimerRemaining(seconds);
+    setQuery("");
+    showToast(`Timer started (${label})`);
   };
 
   const handleBraveSearch = (searchQuery: string) => {
@@ -425,6 +522,21 @@ export function App() {
       setAppModalOpen(true);
     } else if (id === "youtube") {
       void handleOpenYoutube();
+    } else if (id === "notes") {
+      setNotesOpen(true);
+    } else if (id === "ps") {
+      setProcessesOpen(true);
+    } else if (id === "uuid") {
+      const generated = crypto.randomUUID();
+      void navigator.clipboard.writeText(generated).then(() => showToast(`Copied ${generated}`));
+    } else if (id === "now") {
+      const epoch = String(Math.floor(Date.now() / 1000));
+      void navigator.clipboard.writeText(epoch).then(() => showToast(`Copied epoch ${epoch}`));
+    } else if (id === "pass") {
+      const pwd = generateStrongPassword();
+      void navigator.clipboard.writeText(pwd).then(() => showToast("Generated password copied"));
+    } else if (id === "timer") {
+      handleStartTimer(25 * 60, "25m");
     } else if (id === "shortcuts") {
       setShortcutsOpen(true);
     } else if (id === "settings") {
@@ -461,7 +573,7 @@ export function App() {
 
   const handleSubmitCommandBar = () => {
     const trimmed = query.trim();
-    if (mathResult !== null || conversionResult !== null) {
+    if (mathResult !== null || conversionResult !== null || colorResult !== null) {
       handleCopyResult();
       return;
     }
@@ -620,6 +732,8 @@ export function App() {
           onDropAppToGroup={(appId, groupId) => void handleUpdateApp({ id: appId, groupId })}
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenShortcuts={() => setShortcutsOpen(true)}
+          onOpenNotes={() => setNotesOpen(true)}
+          onOpenProcesses={() => setProcessesOpen(true)}
         />
 
         <main className="main-pane">
@@ -631,6 +745,7 @@ export function App() {
               inputRef={searchRef}
               mathResult={mathResult}
               conversionResult={conversionResult}
+              colorResult={colorResult}
               copiedResult={copiedResult}
               onCopyResult={handleCopyResult}
               matchedCommands={matchedCommands}
@@ -712,6 +827,7 @@ export function App() {
         onUpdateSettings={handleUpdateSettings}
         onChangePolicyMode={handleChangePolicyMode}
         onPausePolicy={() => void handlePausePolicy()}
+        onRollbackStrict={() => void handleRollbackStrict()}
         onSetBraveDefault={() => void api.setBraveAsDefault()}
         onToggleBootShell={(enabled) => void handleToggleBootShell(enabled)}
         onLaunchDesktop={() =>
@@ -722,6 +838,17 @@ export function App() {
         onUnhideApp={(id) => void handleUpdateApp({ id, hidden: false })}
         onExportConfig={() => api.exportConfig()}
         onImportConfig={handleImportConfig}
+      />
+      <NotesDrawer
+        open={notesOpen}
+        onClose={() => setNotesOpen(false)}
+        onToast={showToast}
+      />
+      <ProcessManagerModal
+        open={processesOpen}
+        onClose={() => setProcessesOpen(false)}
+        onToast={showToast}
+        onError={(msg) => setErrorBanner(msg)}
       />
       <ShortcutsModal
         open={shortcutsOpen}

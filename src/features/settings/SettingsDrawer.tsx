@@ -23,6 +23,7 @@ interface SettingsDrawerProps {
   onUpdateSettings: (next: AppSettings) => void;
   onChangePolicyMode: (mode: PolicyMode) => void;
   onPausePolicy: () => void;
+  onRollbackStrict: () => void;
   onSetBraveDefault: () => void;
   onToggleBootShell: (enabled: boolean) => void;
   onLaunchDesktop: () => void;
@@ -43,6 +44,7 @@ export function SettingsDrawer({
   onUpdateSettings,
   onChangePolicyMode,
   onPausePolicy,
+  onRollbackStrict,
   onSetBraveDefault,
   onToggleBootShell,
   onLaunchDesktop,
@@ -183,12 +185,33 @@ export function SettingsDrawer({
                 key={mode}
                 variant={policyStatus?.mode === mode ? "accent" : "surface"}
                 size="sm"
-                onClick={() => onChangePolicyMode(mode)}
+                onClick={() => {
+                  if (
+                    mode === "strict" &&
+                    policyStatus?.mode !== "strict" &&
+                    !window.confirm(
+                      "Strict mode applies system-wide Image File Execution Options (IFEO) blocks via UAC elevation. A rollback script is written first so you can undo at any time. Continue?"
+                    )
+                  ) {
+                    return;
+                  }
+                  onChangePolicyMode(mode);
+                }}
               >
                 {mode[0].toUpperCase() + mode.slice(1)}
               </Button>
             ))}
           </div>
+          {policyStatus?.mode === "strict" && (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-2)" }}>
+              <span style={{ fontSize: "var(--text-xs)", color: "var(--status-warning)" }}>
+                Strict IFEO rules active.
+              </span>
+              <Button variant="surface" size="sm" onClick={onRollbackStrict}>
+                Rollback Strict
+              </Button>
+            </div>
+          )}
           <p style={{ margin: 0, fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
             {policyStatus?.braveInstalled
               ? `Brave detected at ${policyStatus.bravePath}`
@@ -202,12 +225,22 @@ export function SettingsDrawer({
             <Button variant="surface" size="sm" onClick={onSetBraveDefault}>
               Set Brave as default
             </Button>
+            {policyStatus?.mode === "strict" && (
+              <Button variant="surface" size="sm" onClick={onRollbackStrict}>
+                Rollback Strict rules
+              </Button>
+            )}
             {policyStatus?.mode !== "soft" && (
               <Button variant="ghost" size="sm" onClick={onPausePolicy}>
                 Emergency pause
               </Button>
             )}
           </div>
+          {policyStatus?.mode === "strict" && (
+            <span className="mono" style={{ fontSize: "var(--text-2xs)", color: "var(--status-warning)" }}>
+              Strict mode writes IFEO debugger blocks for listed browsers. Use Rollback Strict rules to restore registry entries.
+            </span>
+          )}
 
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", marginTop: "var(--space-2)" }}>
             <span className="mono" style={{ fontSize: "var(--text-2xs)", color: "var(--text-tertiary)" }}>
@@ -483,6 +516,21 @@ export function SettingsDrawer({
             </span>
           )}
         </section>
+
+        <div
+          className="mono"
+          style={{
+            paddingTop: "var(--space-3)",
+            borderTop: "var(--border-width) solid var(--border-subtle)",
+            fontSize: "var(--text-2xs)",
+            color: "var(--text-tertiary)",
+            display: "flex",
+            justifyContent: "space-between",
+          }}
+        >
+          <span>Intrepid v1.4.0</span>
+          <span>Local-first · Zero telemetry</span>
+        </div>
       </div>
     </div>
   );
