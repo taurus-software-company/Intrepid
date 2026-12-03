@@ -1,4 +1,4 @@
-import { EyeOff, FolderOpen, Pencil, Pin, PinOff, Play, Trash2, X } from "lucide-react";
+import { EyeOff, FolderOpen, Pencil, Pin, PinOff, Play, Shield, Trash2, X } from "lucide-react";
 import { Button } from "@/ui/Button";
 import type { AppEntry, AppGroup } from "@/types/ipc";
 
@@ -7,6 +7,7 @@ interface ActionPaletteProps {
   groups: AppGroup[];
   onClose: () => void;
   onLaunch: (appId: string) => void;
+  onLaunchAdmin: (appId: string) => void;
   onTogglePin: (app: AppEntry) => void;
   onMoveGroup: (appId: string, groupId: string) => void;
   onEdit: (app: AppEntry) => void;
@@ -20,6 +21,7 @@ export function ActionPalette({
   groups,
   onClose,
   onLaunch,
+  onLaunchAdmin,
   onTogglePin,
   onMoveGroup,
   onEdit,
@@ -94,6 +96,14 @@ export function ActionPalette({
             label="Launch application"
             onClick={() => {
               onLaunch(app.id);
+              onClose();
+            }}
+          />
+          <ActionRow
+            icon={<Shield size={14} strokeWidth={1.5} />}
+            label="Run as administrator"
+            onClick={() => {
+              onLaunchAdmin(app.id);
               onClose();
             }}
           />

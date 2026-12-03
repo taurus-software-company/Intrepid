@@ -7,6 +7,11 @@ import { NowPlayingStrip } from "@/features/player/NowPlayingStrip";
 import { PolicyChip } from "@/features/policy/PolicyChip";
 import { CommandBar } from "@/features/search/CommandBar";
 import { SettingsDrawer } from "@/features/settings/SettingsDrawer";
+import {
+  evaluateMathExpression,
+  matchLauncherCommands,
+  type LauncherCommand,
+} from "@/lib/commandParser";
 import { rankApps } from "@/lib/fuzzy";
 import { api } from "@/lib/ipc";
 import type {
@@ -39,6 +44,7 @@ export function App() {
   const [editingApp, setEditingApp] = useState<AppEntry | null>(null);
   const [actionApp, setActionApp] = useState<AppEntry | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [copiedMath, setCopiedMath] = useState(false);
 
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -138,6 +144,36 @@ export function App() {
     );
     return rankApps(inGroup, query);
   }, [visibleApps, activeGroupId, query]);
+
+  const recentApps = useMemo(() => {
+    if (activeGroupId !== "all" || query.trim().length > 0) return [];
+    return [...visibleApps]
+      .filter((a) => a.lastLaunchedAt !== null)
+      .sort((a, b) => (b.lastLaunchedAt ?? 0) - (a.lastLaunchedAt ?? 0))
+      .slice(0, 4);
+  }, [visibleApps, activeGroupId, query]);
+
+  const mathResult = useMemo(() => evaluateMathExpression(query), [query]);
+  const matchedCommands = useMemo(() => matchLauncherCommands(query), [query]);
+  const braveSearchQuery = useMemo(() => {
+    const trimmed = query.trim();
+    if (!trimmed) return null;
+    if (trimmed.startsWith("?")) {
+      const q = trimmed.slice(1).trim();
+      return q.length > 0 ? q : null;
+    }
+    if (
+      mathResult === null &&
+      matchedCommands.length === 0 &&
+      !trimmed.startsWith(">") &&
+      !trimmed.startsWith("http://") &&
+      !trimmed.startsWith("https://") &&
+      filteredApps.length === 0
+    ) {
+      return trimmed;
+    }
+    return null;
+  }, [query, mathResult, matchedCommands.length, filteredApps.length]);
 
   useEffect(() => {
     setSelectedIndex(0);
@@ -293,8 +329,68 @@ export function App() {
     }
   };
 
+  const handleLaunchAdmin = async (appId: string) => {
+    try {
+      await api.launchAppAdmin(appId);
+      setApps((prev) =>
+        prev.map((a) =>
+          a.id === appId
+            ? { ...a, launchCount: a.launchCount + 1, lastLaunchedAt: Math.floor(Date.now() / 1000) }
+            : a
+        )
+      );
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleCopyMath = () => {
+    if (mathResult === null) return;
+    void navigator.clipboard.writeText(mathResult).then(() => {
+      setCopiedMath(true);
+      setTimeout(() => setCopiedMath(false), 1200);
+    });
+  };
+
+  const handleBraveSearch = (searchQuery: string) => {
+    const url = `https://search.brave.com/search?q=${encodeURIComponent(searchQuery)}`;
+    void api.openUrlInBrave(url).catch((err) => {
+      setErrorBanner(err instanceof Error ? err.message : String(err));
+    });
+  };
+
+  const handleRunCommand = (id: LauncherCommand["id"]) => {
+    setQuery("");
+    if (id === "rescan") {
+      void handleRescan();
+    } else if (id === "add") {
+      setEditingApp(null);
+      setAppModalOpen(true);
+    } else if (id === "youtube") {
+      void handleOpenYoutube();
+    } else if (id === "settings") {
+      setSettingsOpen(true);
+    } else if (id === "lock" || id === "sleep") {
+      void api.runSystemAction(id).catch((err) => {
+        setErrorBanner(err instanceof Error ? err.message : String(err));
+      });
+    }
+  };
+
   const handleSubmitCommandBar = () => {
     const trimmed = query.trim();
+    if (mathResult !== null) {
+      handleCopyMath();
+      return;
+    }
+    if (matchedCommands.length > 0) {
+      handleRunCommand(matchedCommands[0].id);
+      return;
+    }
+    if (braveSearchQuery !== null && trimmed.startsWith("?")) {
+      handleBraveSearch(braveSearchQuery);
+      return;
+    }
     if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
       if (trimmed.includes("youtube.com") || trimmed.includes("youtu.be")) {
         void handleOpenYoutube(trimmed);
@@ -308,6 +404,8 @@ export function App() {
     const target = filteredApps[selectedIndex] ?? filteredApps[0];
     if (target) {
       void handleLaunch(target.id);
+    } else if (braveSearchQuery !== null) {
+      handleBraveSearch(braveSearchQuery);
     }
   };
 
@@ -421,12 +519,20 @@ export function App() {
               onQueryChange={setQuery}
               onSubmitFirst={handleSubmitCommandBar}
               inputRef={searchRef}
+              mathResult={mathResult}
+              copiedMath={copiedMath}
+              onCopyMath={handleCopyMath}
+              matchedCommands={matchedCommands}
+              onRunCommand={handleRunCommand}
+              braveSearchQuery={braveSearchQuery}
+              onBraveSearch={handleBraveSearch}
             />
           </div>
 
           <div className="main-content">
             <LibraryView
               apps={filteredApps}
+              recentApps={recentApps}
               viewMode={viewMode}
               selectedIndex={selectedIndex}
               onSelectIndex={setSelectedIndex}
@@ -465,6 +571,7 @@ export function App() {
         groups={groups}
         onClose={() => setActionApp(null)}
         onLaunch={(id) => void handleLaunch(id)}
+        onLaunchAdmin={(id) => void handleLaunchAdmin(id)}
         onTogglePin={(app) => void handleUpdateApp({ id: app.id, pinned: !app.pinned })}
         onMoveGroup={(id, groupId) => void handleUpdateApp({ id, groupId })}
         onEdit={(app) => {

@@ -30,6 +30,8 @@ pub trait PlatformProvider: Send + Sync {
         self.detect_brave_path()
     }
     fn launch_executable(&self, path: &str, args: &[String]) -> Result<u32, PlatformError>;
+    fn launch_executable_admin(&self, path: &str, args: &[String]) -> Result<(), PlatformError>;
+    fn run_system_action(&self, action: &str) -> Result<(), PlatformError>;
     fn set_brave_as_default_prompt(&self) -> Result<(), PlatformError>;
     fn open_url_in_brave(&self, url: &str, custom_brave_path: Option<&str>) -> Result<(), PlatformError>;
     fn reveal_in_explorer(&self, path: &str) -> Result<(), PlatformError>;
@@ -63,6 +65,14 @@ impl PlatformProvider for StubPlatform {
     }
 
     fn launch_executable(&self, _path: &str, _args: &[String]) -> Result<u32, PlatformError> {
+        Err(PlatformError::Unsupported)
+    }
+
+    fn launch_executable_admin(&self, _path: &str, _args: &[String]) -> Result<(), PlatformError> {
+        Err(PlatformError::Unsupported)
+    }
+
+    fn run_system_action(&self, _action: &str) -> Result<(), PlatformError> {
         Err(PlatformError::Unsupported)
     }
 

@@ -87,6 +87,41 @@ fn launch_app(app_id: String, state: State<'_, AppState>) -> Result<(), String> 
 }
 
 #[tauri::command]
+fn launch_app_admin(app_id: String, state: State<'_, AppState>) -> Result<(), String> {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+
+    let app = state
+        .storage
+        .lock()
+        .unwrap()
+        .record_launch(&app_id, now)
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| format!("Application not found: {app_id}"))?;
+
+    let args: Vec<String> = app
+        .arguments
+        .as_deref()
+        .map(|raw| raw.split_whitespace().map(str::to_string).collect())
+        .unwrap_or_default();
+
+    state
+        .platform
+        .launch_executable_admin(&app.executable_path, &args)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn run_system_action(action: String, state: State<'_, AppState>) -> Result<(), String> {
+    state
+        .platform
+        .run_system_action(&action)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn get_policy_status(state: State<'_, AppState>) -> PolicyStatus {
     state.policy.status(state.platform.as_ref())
 }
@@ -441,6 +476,8 @@ pub fn run() {
             list_groups,
             discover_apps,
             launch_app,
+            launch_app_admin,
+            run_system_action,
             get_policy_status,
             set_policy_mode,
             open_youtube_player,

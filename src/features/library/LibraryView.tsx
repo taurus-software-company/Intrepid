@@ -210,6 +210,7 @@ export function GroupSidebar({
 
 interface LibraryViewProps {
   apps: AppEntry[];
+  recentApps: AppEntry[];
   viewMode: ViewMode;
   selectedIndex: number;
   onSelectIndex: (idx: number) => void;
@@ -223,6 +224,7 @@ interface LibraryViewProps {
 
 export function LibraryView({
   apps,
+  recentApps,
   viewMode,
   selectedIndex,
   onSelectIndex,
@@ -235,6 +237,63 @@ export function LibraryView({
 }: LibraryViewProps) {
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+      {recentApps.length > 0 && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+          <span
+            className="mono"
+            style={{
+              fontSize: "var(--text-xs)",
+              textTransform: "uppercase",
+              letterSpacing: "0.06em",
+              color: "var(--text-tertiary)",
+            }}
+          >
+            Recent · {recentApps.length}
+          </span>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(168px, 1fr))",
+              gap: "var(--space-2)",
+            }}
+          >
+            {recentApps.map((app) => (
+              <button
+                key={`recent-${app.id}`}
+                type="button"
+                onClick={() => onLaunch(app.id)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "var(--space-3)",
+                  height: "var(--size-row)",
+                  padding: "0 var(--space-3)",
+                  borderRadius: "var(--radius-sm)",
+                  border: "var(--border-width) solid var(--border-subtle)",
+                  background: "var(--bg-surface)",
+                  textAlign: "left",
+                }}
+              >
+                <AppIcon app={app} compact />
+                <span
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    fontSize: "var(--text-sm)",
+                    fontWeight: "var(--weight-medium)",
+                    color: "var(--text-primary)",
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {app.name}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <span
           className="mono"

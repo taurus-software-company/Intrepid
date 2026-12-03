@@ -98,6 +98,57 @@ impl PlatformProvider for WindowsPlatform {
         Ok(child.id())
     }
 
+    fn launch_executable_admin(&self, path: &str, args: &[String]) -> Result<(), PlatformError> {
+        let exe = Path::new(path);
+        if !exe.exists() {
+            return Err(PlatformError::Launch(format!("executable not found: {path}")));
+        }
+
+        let escaped_path = path.replace('\'', "''");
+        let ps_cmd = if args.is_empty() {
+            format!("Start-Process -FilePath '{escaped_path}' -Verb RunAs")
+        } else {
+            let escaped_args: Vec<String> = args
+                .iter()
+                .map(|a| format!("'{}'", a.replace('\'', "''")))
+                .collect();
+            format!(
+                "Start-Process -FilePath '{escaped_path}' -ArgumentList @({}) -Verb RunAs",
+                escaped_args.join(",")
+            )
+        };
+
+        Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-Command", &ps_cmd])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .map_err(|e| PlatformError::Launch(e.to_string()))?;
+
+        Ok(())
+    }
+
+    fn run_system_action(&self, action: &str) -> Result<(), PlatformError> {
+        match action {
+            "lock" => {
+                Command::new("rundll32.exe")
+                    .args(["user32.dll,LockWorkStation"])
+                    .creation_flags(CREATE_NO_WINDOW)
+                    .spawn()
+                    .map_err(|e| PlatformError::Launch(e.to_string()))?;
+                Ok(())
+            }
+            "sleep" => {
+                Command::new("rundll32.exe")
+                    .args(["powrprof.dll,SetSuspendState", "0,1,0"])
+                    .creation_flags(CREATE_NO_WINDOW)
+                    .spawn()
+                    .map_err(|e| PlatformError::Launch(e.to_string()))?;
+                Ok(())
+            }
+            other => Err(PlatformError::Launch(format!("Unknown system action: {other}"))),
+        }
+    }
+
     fn set_brave_as_default_prompt(&self) -> Result<(), PlatformError> {
         Command::new("cmd")
             .args(["/C", "start", "ms-settings:defaultapps"])
