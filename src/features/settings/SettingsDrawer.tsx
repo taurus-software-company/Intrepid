@@ -528,7 +528,7 @@ export function SettingsDrawer({
             justifyContent: "space-between",
           }}
         >
-          <span>Intrepid v1.4.0</span>
+          <span>Intrepid v1.4.1</span>
           <span>Local-first · Zero telemetry</span>
         </div>
       </div>

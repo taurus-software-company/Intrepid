@@ -573,7 +573,16 @@ export function App() {
 
   const handleSubmitCommandBar = () => {
     const trimmed = query.trim();
-    if (mathResult !== null || conversionResult !== null || colorResult !== null) {
+    if (timerSpec !== null) {
+      handleStartTimer(timerSpec.seconds, timerSpec.label);
+      return;
+    }
+    if (
+      mathResult !== null ||
+      conversionResult !== null ||
+      colorResult !== null ||
+      utilityResult !== null
+    ) {
       handleCopyResult();
       return;
     }
@@ -677,6 +686,28 @@ export function App() {
       <Titlebar
         rightSlot={
           <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+            {timerRemaining !== null && (
+              <button
+                type="button"
+                className="mono"
+                title="Click to cancel timer"
+                onClick={() => {
+                  setTimerRemaining(null);
+                  showToast("Timer cancelled");
+                }}
+                style={{
+                  fontSize: "var(--text-2xs)",
+                  color: "var(--accent-text)",
+                  padding: "2px var(--space-2)",
+                  borderRadius: "var(--radius-xs)",
+                  border: "var(--border-width) solid var(--border-default)",
+                  background: "var(--bg-surface)",
+                }}
+              >
+                {String(Math.floor(timerRemaining / 60)).padStart(2, "0")}:
+                {String(timerRemaining % 60).padStart(2, "0")}
+              </button>
+            )}
             {systemStats && (
               <span
                 className="mono"
@@ -746,6 +777,9 @@ export function App() {
               mathResult={mathResult}
               conversionResult={conversionResult}
               colorResult={colorResult}
+              utilityResult={utilityResult}
+              timerSpec={timerSpec}
+              onStartTimer={handleStartTimer}
               copiedResult={copiedResult}
               onCopyResult={handleCopyResult}
               matchedCommands={matchedCommands}

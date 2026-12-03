@@ -16,8 +16,10 @@ const SHORTCUTS: Array<{ keys: string; description: string }> = [
   { keys: "Tab / Shift+Tab", description: "Cycle through groups" },
   { keys: "Arrow keys", description: "Navigate applications" },
   { keys: "Enter", description: "Launch selected app or run command" },
-  { keys: ">", description: "Run launcher & Windows system commands" },
+  { keys: ">", description: "Run launcher, timer, password, UUID, or system commands" },
   { keys: "?", description: "Search Brave directly from command bar" },
+  { keys: "timer 5m", description: "Start countdown focus timer (s / m / h)" },
+  { keys: "b64 / len", description: "Inline Base64, URL encode/decode, or text length" },
   { keys: "F1", description: "Open this shortcuts reference" },
   { keys: "Esc", description: "Close modal or clear search" },
 ];
