@@ -1,5 +1,5 @@
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
-import { Download, Eye, FolderOpen, Plus, Trash2, Upload, X } from "lucide-react";
+import { Download, Eye, FolderOpen, Plus, Upload, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/ui/Button";
 import type {

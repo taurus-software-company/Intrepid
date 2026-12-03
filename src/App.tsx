@@ -40,7 +40,7 @@ export function App() {
   const [actionApp, setActionApp] = useState<AppEntry | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
-  const searchRef = useRef<HTMLInputElement | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const reloadAll = async () => {
     const [loadedApps, loadedGroups, policy, yt, cfg] = await Promise.all([

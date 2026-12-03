@@ -5,7 +5,7 @@ interface CommandBarProps {
   query: string;
   onQueryChange: (value: string) => void;
   onSubmitFirst: () => void;
-  inputRef: RefObject<HTMLInputElement | null>;
+  inputRef: RefObject<HTMLInputElement>;
 }
 
 export function CommandBar({
