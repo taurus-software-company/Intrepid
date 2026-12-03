@@ -1,6 +1,6 @@
 [package]
 name = "intrepid"
-version = "0.1.0"
+version = "1.0.2"
 description = "Intrepid desktop application launcher with Brave-only browsing policy and standalone YouTube player"
 authors = ["TAURUS SOFTWARE"]
 edition = "2021"
