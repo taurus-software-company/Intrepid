@@ -1,3 +1,4 @@
+mod assistant;
 mod discovery;
 mod launcher;
 mod models;
@@ -17,8 +18,9 @@ use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 use crate::models::{
-    AddAppPayload, AppEntry, AppGroup, AppSettings, BootShellStatus, ConfigExport, PolicyMode,
-    PolicyStatus, ProcessInfo, QuickNote, SystemStats, UpdateAppPayload, YoutubeState,
+    AddAppPayload, AiAssistantReply, AppEntry, AppGroup, AppSettings, BootShellStatus,
+    ConfigExport, DesktopOrganizeResult, DesktopSummary, PolicyMode, PolicyStatus, ProcessInfo,
+    QuickNote, SystemStats, UpdateAppPayload, YoutubeState,
 };
 use crate::platform::{create_platform_provider, PlatformProvider};
 use crate::policy::PolicyEngine;
@@ -527,6 +529,57 @@ fn close_youtube_player(state: State<'_, AppState>) -> YoutubeState {
 }
 
 #[tauri::command]
+fn scan_desktop(state: State<'_, AppState>) -> Result<DesktopSummary, String> {
+    assistant::scan_desktop(&state.app_data_dir)
+}
+
+#[tauri::command]
+fn organize_desktop(
+    dry_run: bool,
+    keep_shortcuts: bool,
+    state: State<'_, AppState>,
+) -> Result<DesktopOrganizeResult, String> {
+    assistant::organize_desktop(&state.app_data_dir, dry_run, keep_shortcuts)
+}
+
+#[tauri::command]
+fn undo_desktop_organize(state: State<'_, AppState>) -> Result<usize, String> {
+    assistant::undo_desktop_organize(&state.app_data_dir)
+}
+
+#[tauri::command]
+fn ask_ai_helper(prompt: String, state: State<'_, AppState>) -> Result<AiAssistantReply, String> {
+    let (settings, apps, groups) = {
+        let storage = state.storage.lock().unwrap();
+        let settings = storage.load_settings().map_err(|e| e.to_string())?;
+        let apps = storage.list_apps().map_err(|e| e.to_string())?;
+        let groups = storage.list_groups().map_err(|e| e.to_string())?;
+        (settings, apps, groups)
+    };
+    let desktop = assistant::scan_desktop(&state.app_data_dir)?;
+    let stats = {
+        let mut sys = state.sys.lock().unwrap();
+        sys.refresh_cpu_usage();
+        sys.refresh_memory();
+        let gb = 1024.0 * 1024.0 * 1024.0;
+        SystemStats {
+            cpu_percent: sys.global_cpu_usage(),
+            memory_used_gb: (sys.used_memory() as f64) / gb,
+            memory_total_gb: (sys.total_memory() as f64) / gb,
+        }
+    };
+    Ok(assistant::run_ai_helper(
+        &prompt,
+        &settings,
+        &apps,
+        &groups,
+        &desktop,
+        &stats,
+        &state.app_data_dir,
+    ))
+}
+
+#[tauri::command]
 fn export_config(state: State<'_, AppState>) -> Result<ConfigExport, String> {
     state
         .storage
@@ -618,6 +671,10 @@ pub fn run() {
 
             let _ = register_toggle_shortcut(app.handle(), &settings.hotkey);
 
+            if settings.auto_organize_desktop {
+                let _ = assistant::organize_desktop(&app_data, false, true);
+            }
+
             app.manage(AppState {
                 storage: Mutex::new(storage),
                 platform: create_platform_provider(),
@@ -676,6 +733,10 @@ pub fn run() {
             delete_note,
             list_processes,
             kill_process,
+            scan_desktop,
+            organize_desktop,
+            undo_desktop_organize,
+            ask_ai_helper,
             close_youtube_player,
             export_config,
             import_config,

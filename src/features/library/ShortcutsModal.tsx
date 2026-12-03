@@ -10,6 +10,7 @@ interface ShortcutsModalProps {
 const SHORTCUTS: Array<{ keys: string; description: string }> = [
   { keys: "/", description: "Focus command bar" },
   { keys: "Ctrl+K", description: "Open quick actions for selected app" },
+  { keys: "Ctrl+I", description: "Open Automated AI Desktop Helper" },
   { keys: "Ctrl+J", description: "Toggle Quick Notes scratchpad" },
   { keys: "Ctrl+Shift+P", description: "Open Process Manager" },
   { keys: "N", description: "Add new application or Brave web link" },

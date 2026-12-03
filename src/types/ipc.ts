@@ -60,6 +60,10 @@ export interface AppSettings {
   youtubeShields: boolean;
   youtubeWidth: number;
   youtubeHeight: number;
+  aiProvider: string;
+  aiApiKey: string;
+  aiModel: string;
+  autoOrganizeDesktop: boolean;
 }
 
 export interface AddAppPayload {
@@ -111,4 +115,52 @@ export interface ProcessInfo {
   name: string;
   memoryMb: number;
   cpuPercent: number;
+}
+
+export interface DesktopItem {
+  name: string;
+  path: string;
+  isDir: boolean;
+  category: string;
+  sizeBytes: number;
+}
+
+export interface DesktopCategoryCount {
+  category: string;
+  count: number;
+}
+
+export interface DesktopSummary {
+  desktopPath: string;
+  totalFiles: number;
+  totalDirs: number;
+  totalSizeMb: number;
+  canUndo: boolean;
+  categories: DesktopCategoryCount[];
+  items: DesktopItem[];
+}
+
+export interface DesktopMoveOp {
+  from: string;
+  to: string;
+  category: string;
+}
+
+export interface DesktopOrganizeResult {
+  movedCount: number;
+  skippedCount: number;
+  dryRun: boolean;
+  operations: DesktopMoveOp[];
+}
+
+export interface AiAssistantAction {
+  kind: string;
+  label: string;
+  payload: string;
+}
+
+export interface AiAssistantReply {
+  message: string;
+  providerUsed: string;
+  actions: AiAssistantAction[];
 }

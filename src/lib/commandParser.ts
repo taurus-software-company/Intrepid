@@ -4,6 +4,7 @@ export interface LauncherCommand {
   | "settings"
   | "add"
   | "youtube"
+  | "ai"
   | "notes"
   | "ps"
   | "uuid"
@@ -23,6 +24,7 @@ export interface LauncherCommand {
 }
 
 export const LAUNCHER_COMMANDS: LauncherCommand[] = [
+  { id: "ai", label: "AI Desktop Helper", hint: "Automated desktop manager (Ctrl+I)" },
   { id: "rescan", label: "Rescan applications", hint: "Discover installed apps" },
   { id: "add", label: "Add app or web link", hint: "Pick .exe or https:// URL" },
   { id: "youtube", label: "Open YouTube player", hint: "Brave app mode" },

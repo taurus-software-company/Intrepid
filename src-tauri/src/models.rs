@@ -102,6 +102,10 @@ pub struct AppSettings {
     pub youtube_shields: bool,
     pub youtube_width: u32,
     pub youtube_height: u32,
+    pub ai_provider: String,
+    pub ai_api_key: String,
+    pub ai_model: String,
+    pub auto_organize_desktop: bool,
 }
 
 impl Default for AppSettings {
@@ -128,6 +132,10 @@ impl Default for AppSettings {
             youtube_shields: true,
             youtube_width: 1200,
             youtube_height: 760,
+            ai_provider: "local".to_string(),
+            ai_api_key: String::new(),
+            ai_model: "gemini-2.5-flash".to_string(),
+            auto_organize_desktop: false,
         }
     }
 }
@@ -195,4 +203,66 @@ pub struct ProcessInfo {
     pub name: String,
     pub memory_mb: f64,
     pub cpu_percent: f32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopItem {
+    pub name: String,
+    pub path: String,
+    pub is_dir: bool,
+    pub category: String,
+    pub size_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopCategoryCount {
+    pub category: String,
+    pub count: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopSummary {
+    pub desktop_path: String,
+    pub total_files: usize,
+    pub total_dirs: usize,
+    pub total_size_mb: f64,
+    pub can_undo: bool,
+    pub categories: Vec<DesktopCategoryCount>,
+    pub items: Vec<DesktopItem>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopMoveOp {
+    pub from: String,
+    pub to: String,
+    pub category: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopOrganizeResult {
+    pub moved_count: usize,
+    pub skipped_count: usize,
+    pub dry_run: bool,
+    pub operations: Vec<DesktopMoveOp>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AiAssistantAction {
+    pub kind: String,
+    pub label: String,
+    pub payload: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AiAssistantReply {
+    pub message: String,
+    pub provider_used: String,
+    pub actions: Vec<AiAssistantAction>,
 }

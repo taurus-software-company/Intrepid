@@ -1,5 +1,6 @@
 import {
   Activity,
+  Bot,
   Keyboard,
   LayoutGrid,
   List,
@@ -29,6 +30,7 @@ interface GroupSidebarProps {
   onOpenShortcuts: () => void;
   onOpenNotes: () => void;
   onOpenProcesses: () => void;
+  onOpenAiHelper: () => void;
 }
 
 export function GroupSidebar({
@@ -44,6 +46,7 @@ export function GroupSidebar({
   onOpenShortcuts,
   onOpenNotes,
   onOpenProcesses,
+  onOpenAiHelper,
 }: GroupSidebarProps) {
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
@@ -273,6 +276,9 @@ export function GroupSidebar({
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-1)" }}>
         <Button variant="ghost" size="sm" onClick={onOpenSettings} style={{ flex: 1, justifyContent: "flex-start" }}>
           Settings
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onOpenAiHelper} aria-label="AI Desktop Helper (Ctrl+I)" title="AI Desktop Helper (Ctrl+I)">
+          <Bot size={14} strokeWidth={1.5} />
         </Button>
         <Button variant="ghost" size="sm" onClick={onOpenNotes} aria-label="Quick notes (Ctrl+J)" title="Quick notes (Ctrl+J)">
           <StickyNote size={14} strokeWidth={1.5} />

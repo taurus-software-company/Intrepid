@@ -1,11 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   AddAppPayload,
+  AiAssistantReply,
   AppEntry,
   AppGroup,
   AppSettings,
   BootShellStatus,
   ConfigExport,
+  DesktopOrganizeResult,
+  DesktopSummary,
   PolicyMode,
   PolicyStatus,
   ProcessInfo,
@@ -48,6 +51,11 @@ export const api = {
   deleteNote: (id: string) => invoke<void>("delete_note", { id }),
   listProcesses: () => invoke<ProcessInfo[]>("list_processes"),
   killProcess: (pid: number) => invoke<void>("kill_process", { pid }),
+  scanDesktop: () => invoke<DesktopSummary>("scan_desktop"),
+  organizeDesktop: (dryRun: boolean, keepShortcuts = true) =>
+    invoke<DesktopOrganizeResult>("organize_desktop", { dryRun, keepShortcuts }),
+  undoDesktopOrganize: () => invoke<number>("undo_desktop_organize"),
+  askAiHelper: (prompt: string) => invoke<AiAssistantReply>("ask_ai_helper", { prompt }),
   setBraveAsDefault: () => invoke<void>("set_brave_as_default"),
   openUrlInBrave: (url: string) => invoke<void>("open_url_in_brave", { url }),
   openYoutubePlayer: (url?: string) =>

@@ -4,6 +4,7 @@ import { ActionPalette } from "@/features/library/ActionPalette";
 import { AppModal } from "@/features/library/AppModal";
 import { GroupSidebar, LibraryView, type SortMode } from "@/features/library/LibraryView";
 import { ShortcutsModal } from "@/features/library/ShortcutsModal";
+import { AiHelperDrawer } from "@/features/assistant/AiHelperDrawer";
 import { NotesDrawer } from "@/features/notes/NotesDrawer";
 import { NowPlayingStrip } from "@/features/player/NowPlayingStrip";
 import { PolicyChip } from "@/features/policy/PolicyChip";
@@ -25,7 +26,9 @@ import {
 import { rankApps } from "@/lib/fuzzy";
 import { api } from "@/lib/ipc";
 import type {
+  AccentColor,
   AddAppPayload,
+  AiAssistantAction,
   AppEntry,
   AppGroup,
   AppSettings,
@@ -34,6 +37,7 @@ import type {
   PolicyMode,
   PolicyStatus,
   SystemStats,
+  ThemeMode,
   UpdateAppPayload,
   ViewMode,
   YoutubeState,
@@ -56,6 +60,7 @@ export function App() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [processesOpen, setProcessesOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const [appModalOpen, setAppModalOpen] = useState(false);
   const [editingApp, setEditingApp] = useState<AppEntry | null>(null);
   const [actionApp, setActionApp] = useState<AppEntry | null>(null);
@@ -304,6 +309,8 @@ export function App() {
           setShortcutsOpen(false);
         } else if (processesOpen) {
           setProcessesOpen(false);
+        } else if (aiOpen) {
+          setAiOpen(false);
         } else if (notesOpen) {
           setNotesOpen(false);
         } else if (appModalOpen) {
@@ -322,6 +329,12 @@ export function App() {
         return;
       }
 
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "i") {
+        e.preventDefault();
+        setAiOpen((v) => !v);
+        return;
+      }
+
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "j") {
         e.preventDefault();
         setNotesOpen((v) => !v);
@@ -334,7 +347,7 @@ export function App() {
         return;
       }
 
-      if (settingsOpen || appModalOpen || actionApp || shortcutsOpen || notesOpen || processesOpen) return;
+      if (settingsOpen || appModalOpen || actionApp || shortcutsOpen || notesOpen || processesOpen || aiOpen) return;
 
       if (e.key === "/" && document.activeElement !== searchRef.current && !isInput) {
         e.preventDefault();
@@ -522,6 +535,8 @@ export function App() {
       setAppModalOpen(true);
     } else if (id === "youtube") {
       void handleOpenYoutube();
+    } else if (id === "ai") {
+      setAiOpen(true);
     } else if (id === "notes") {
       setNotesOpen(true);
     } else if (id === "ps") {
@@ -681,6 +696,36 @@ export function App() {
     await reloadAll();
   };
 
+  const handleExecuteAiAction = async (action: AiAssistantAction) => {
+    if (action.kind === "launch_app") {
+      await handleLaunch(action.payload);
+    } else if (action.kind === "create_group") {
+      await handleCreateGroup(action.payload);
+    } else if (action.kind === "rescan_apps") {
+      await handleRescan();
+    } else if (action.kind === "open_youtube") {
+      await handleOpenYoutube(action.payload || undefined);
+    } else if (action.kind === "open_processes") {
+      setProcessesOpen(true);
+    } else if (action.kind === "open_notes") {
+      setNotesOpen(true);
+    } else if (action.kind === "open_desktop_folder") {
+      await api.openPathInExplorer(action.payload || undefined);
+    } else if (action.kind === "set_theme" && settings) {
+      await handleUpdateSettings({ ...settings, theme: action.payload as ThemeMode });
+      showToast(`Theme set to ${action.payload}`);
+    } else if (action.kind === "set_accent" && settings) {
+      await handleUpdateSettings({ ...settings, accent: action.payload as AccentColor });
+      showToast(`Accent set to ${action.payload}`);
+    } else if (action.kind === "set_policy") {
+      await handleChangePolicyMode(action.payload as PolicyMode);
+    } else if (action.kind === "system_action") {
+      await api.runSystemAction(
+        action.payload as "lock" | "sleep" | "explorer" | "taskmgr" | "terminal" | "signout" | "restart"
+      );
+    }
+  };
+
   return (
     <div className="app-shell">
       <Titlebar
@@ -765,6 +810,7 @@ export function App() {
           onOpenShortcuts={() => setShortcutsOpen(true)}
           onOpenNotes={() => setNotesOpen(true)}
           onOpenProcesses={() => setProcessesOpen(true)}
+          onOpenAiHelper={() => setAiOpen(true)}
         />
 
         <main className="main-pane">
@@ -881,6 +927,13 @@ export function App() {
       <ProcessManagerModal
         open={processesOpen}
         onClose={() => setProcessesOpen(false)}
+        onToast={showToast}
+        onError={(msg) => setErrorBanner(msg)}
+      />
+      <AiHelperDrawer
+        open={aiOpen}
+        onClose={() => setAiOpen(false)}
+        onExecuteAction={handleExecuteAiAction}
         onToast={showToast}
         onError={(msg) => setErrorBanner(msg)}
       />

@@ -517,6 +517,50 @@ export function SettingsDrawer({
           )}
         </section>
 
+        {/* AI Desktop Helper */}
+        <section style={sectionStyle}>
+          <span className="mono" style={labelStyle}>
+            AI Desktop Helper
+          </span>
+          <div style={{ display: "flex", gap: "var(--space-2)" }}>
+            {(["local", "gemini", "openai"] as const).map((provider) => (
+              <Button
+                key={provider}
+                variant={settings.aiProvider === provider ? "accent" : "surface"}
+                size="sm"
+                onClick={() => onUpdateSettings({ ...settings, aiProvider: provider })}
+              >
+                {provider === "local" ? "Local" : provider === "gemini" ? "Gemini" : "OpenAI"}
+              </Button>
+            ))}
+          </div>
+          {settings.aiProvider !== "local" && (
+            <>
+              <input
+                type="text"
+                value={settings.aiModel}
+                onChange={(e) => onUpdateSettings({ ...settings, aiModel: e.target.value })}
+                placeholder={settings.aiProvider === "openai" ? "gpt-4o-mini" : "gemini-2.5-flash"}
+                style={inputStyle}
+              />
+              <input
+                type="password"
+                value={settings.aiApiKey}
+                onChange={(e) => onUpdateSettings({ ...settings, aiApiKey: e.target.value })}
+                placeholder={`Enter ${settings.aiProvider} API key (stored locally)`}
+                style={inputStyle}
+              />
+            </>
+          )}
+          <ToggleRow
+            label="Auto-organize Desktop on startup"
+            checked={settings.autoOrganizeDesktop}
+            onChange={(autoOrganizeDesktop) =>
+              onUpdateSettings({ ...settings, autoOrganizeDesktop })
+            }
+          />
+        </section>
+
         <div
           className="mono"
           style={{
@@ -528,7 +572,7 @@ export function SettingsDrawer({
             justifyContent: "space-between",
           }}
         >
-          <span>Intrepid v1.4.1</span>
+          <span>Intrepid v1.5.0</span>
           <span>Local-first · Zero telemetry</span>
         </div>
       </div>
