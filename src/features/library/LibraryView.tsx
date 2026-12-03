@@ -1,7 +1,9 @@
-import { LayoutGrid, List, MoreHorizontal, Pin, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { Keyboard, LayoutGrid, List, MoreHorizontal, Pin, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/ui/Button";
 import type { AppEntry, AppGroup, ViewMode } from "@/types/ipc";
+
+export type SortMode = "smart" | "name" | "frequent" | "recent";
 
 interface GroupSidebarProps {
   groups: AppGroup[];
@@ -9,9 +11,11 @@ interface GroupSidebarProps {
   counts: Record<string, number>;
   onSelectGroup: (id: string) => void;
   onCreateGroup: (name: string) => Promise<void>;
+  onRenameGroup: (id: string, name: string) => Promise<void>;
   onDeleteGroup: (id: string) => Promise<void>;
   onDropAppToGroup: (appId: string, groupId: string) => void;
   onOpenSettings: () => void;
+  onOpenShortcuts: () => void;
 }
 
 export function GroupSidebar({
@@ -20,12 +24,16 @@ export function GroupSidebar({
   counts,
   onSelectGroup,
   onCreateGroup,
+  onRenameGroup,
   onDeleteGroup,
   onDropAppToGroup,
   onOpenSettings,
+  onOpenShortcuts,
 }: GroupSidebarProps) {
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameText, setRenameText] = useState("");
   const [dragOverId, setDragOverId] = useState<string | null>(null);
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -35,6 +43,13 @@ export function GroupSidebar({
     await onCreateGroup(trimmed);
     setNewName("");
     setCreating(false);
+  };
+
+  const handleRenameSubmit = async (id: string) => {
+    const trimmed = renameText.trim();
+    setRenamingId(null);
+    if (!trimmed) return;
+    await onRenameGroup(id, trimmed);
   };
 
   return (
@@ -120,6 +135,7 @@ export function GroupSidebar({
           return (
             <div
               key={group.id}
+              className="group-row"
               onDragOver={(e) => {
                 e.preventDefault();
                 setDragOverId(group.id);
@@ -139,7 +155,6 @@ export function GroupSidebar({
                 borderRadius: "var(--radius-sm)",
                 outline: isDropTarget ? "1px solid var(--accent-default)" : "none",
                 background: active ? "var(--bg-selected)" : "transparent",
-                transition: "background-color var(--motion-fast) var(--ease-out)",
               }}
             >
               {active && (
@@ -156,31 +171,70 @@ export function GroupSidebar({
                   }}
                 />
               )}
-              <button
-                type="button"
-                onClick={() => onSelectGroup(group.id)}
-                style={{
-                  flex: 1,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  height: "var(--size-row-compact)",
-                  padding: "0 var(--space-3)",
-                  color: active ? "var(--text-primary)" : "var(--text-secondary)",
-                  fontWeight: active ? "var(--weight-medium)" : "var(--weight-regular)",
-                  textAlign: "left",
-                }}
-              >
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {group.name}
-                </span>
-                <span
-                  className="mono"
-                  style={{ fontSize: "var(--text-xs)", color: "var(--text-tertiary)" }}
+              {renamingId === group.id ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void handleRenameSubmit(group.id);
+                  }}
+                  style={{ flex: 1, padding: "2px var(--space-2)" }}
                 >
-                  {counts[group.id] ?? 0}
-                </span>
-              </button>
+                  <input
+                    autoFocus
+                    type="text"
+                    value={renameText}
+                    onChange={(e) => setRenameText(e.target.value)}
+                    onBlur={() => void handleRenameSubmit(group.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") setRenamingId(null);
+                    }}
+                    style={{
+                      width: "100%",
+                      height: "24px",
+                      padding: "0 var(--space-2)",
+                      borderRadius: "var(--radius-xs)",
+                      border: "var(--border-width) solid var(--accent-default)",
+                      background: "var(--bg-surface)",
+                      fontSize: "var(--text-xs)",
+                      color: "var(--text-primary)",
+                      outline: "none",
+                    }}
+                  />
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onSelectGroup(group.id)}
+                  onDoubleClick={() => {
+                    if (!isBuiltIn) {
+                      setRenamingId(group.id);
+                      setRenameText(group.name);
+                    }
+                  }}
+                  title={isBuiltIn ? undefined : "Double-click to rename"}
+                  style={{
+                    flex: 1,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    height: "var(--size-row-compact)",
+                    padding: "0 var(--space-3)",
+                    color: active ? "var(--text-primary)" : "var(--text-secondary)",
+                    fontWeight: active ? "var(--weight-medium)" : "var(--weight-regular)",
+                    textAlign: "left",
+                  }}
+                >
+                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {group.name}
+                  </span>
+                  <span
+                    className="mono"
+                    style={{ fontSize: "var(--text-xs)", color: "var(--text-tertiary)" }}
+                  >
+                    {counts[group.id] ?? 0}
+                  </span>
+                </button>
+              )}
               {!isBuiltIn && group.id.startsWith("grp-") && (
                 <button
                   type="button"
@@ -201,9 +255,14 @@ export function GroupSidebar({
         })}
       </div>
 
-      <Button variant="ghost" size="sm" onClick={onOpenSettings} style={{ justifyContent: "flex-start" }}>
-        Settings
-      </Button>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-1)" }}>
+        <Button variant="ghost" size="sm" onClick={onOpenSettings} style={{ flex: 1, justifyContent: "flex-start" }}>
+          Settings
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onOpenShortcuts} aria-label="Keyboard shortcuts (F1)">
+          <Keyboard size={14} strokeWidth={1.5} />
+        </Button>
+      </div>
     </aside>
   );
 }
@@ -212,9 +271,11 @@ interface LibraryViewProps {
   apps: AppEntry[];
   recentApps: AppEntry[];
   viewMode: ViewMode;
+  sortMode: SortMode;
   selectedIndex: number;
   onSelectIndex: (idx: number) => void;
   onViewModeChange: (mode: ViewMode) => void;
+  onSortModeChange: (mode: SortMode) => void;
   onLaunch: (appId: string) => void;
   onOpenActions: (app: AppEntry) => void;
   onAddApp: () => void;
@@ -226,9 +287,11 @@ export function LibraryView({
   apps,
   recentApps,
   viewMode,
+  sortMode,
   selectedIndex,
   onSelectIndex,
   onViewModeChange,
+  onSortModeChange,
   onLaunch,
   onOpenActions,
   onAddApp,
@@ -308,6 +371,28 @@ export function LibraryView({
         </span>
 
         <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+          <select
+            aria-label="Sort applications"
+            value={sortMode}
+            onChange={(e) => onSortModeChange(e.target.value as SortMode)}
+            className="mono"
+            style={{
+              height: "28px",
+              padding: "0 var(--space-2)",
+              borderRadius: "var(--radius-sm)",
+              border: "var(--border-width) solid var(--border-subtle)",
+              background: "var(--bg-surface)",
+              color: "var(--text-secondary)",
+              fontSize: "var(--text-2xs)",
+              outline: "none",
+              cursor: "pointer",
+            }}
+          >
+            <option value="smart">Sort: Smart</option>
+            <option value="name">Sort: A–Z</option>
+            <option value="frequent">Sort: Most used</option>
+            <option value="recent">Sort: Recent</option>
+          </select>
           <Button variant="ghost" size="sm" onClick={onAddApp}>
             <Plus size={14} strokeWidth={1.5} />
             Add
@@ -360,6 +445,7 @@ export function LibraryView({
             return (
               <div
                 key={app.id}
+                className="app-card"
                 draggable
                 onDragStart={(e) => e.dataTransfer.setData("text/plain", app.id)}
                 onContextMenu={(e) => {
@@ -376,8 +462,6 @@ export function LibraryView({
                     selected ? "var(--accent-default)" : "var(--border-subtle)"
                   }`,
                   background: selected ? "var(--bg-raised)" : "var(--bg-surface)",
-                  transition:
-                    "background-color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out)",
                 }}
               >
                 <button
@@ -462,6 +546,7 @@ export function LibraryView({
             return (
               <div
                 key={app.id}
+                className="app-row"
                 draggable
                 onDragStart={(e) => e.dataTransfer.setData("text/plain", app.id)}
                 onContextMenu={(e) => {

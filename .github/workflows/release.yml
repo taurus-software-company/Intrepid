@@ -1,10 +1,9 @@
-name: Release
+name: Release Intrepid
 
 on:
   push:
     tags:
       - "v*"
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -14,44 +13,30 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: windows-latest
-            args: ""
-
+        platform: [windows-latest]
     runs-on: ${{ matrix.platform }}
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: npm
+          node-version: 20
 
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Rust cache
-        uses: swatinem/rust-cache@v2
-        with:
-          workspaces: "src-tauri -> target"
-
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Generate Tauri icons
-        run: npx tauri icon src-tauri/icons/icon.png
-
-      - name: Build and publish Tauri release
+      - name: Build and release Tauri app
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: v__VERSION__
-          releaseName: "Intrepid v__VERSION__"
-          releaseBody: "Download the Windows installer or executable from the assets below."
+          tagName: ${{ github.ref_name }}
+          releaseName: "Intrepid ${{ github.ref_name }}"
+          releaseBody: "Intrepid desktop launcher release."
           releaseDraft: false
           prerelease: false
-          args: ${{ matrix.args }}

@@ -81,6 +81,20 @@ fn launch_app(app_id: String, state: State<'_, AppState>) -> Result<(), String> 
         .map_err(|e| e.to_string())?
         .ok_or_else(|| format!("Application not found: {app_id}"))?;
 
+    if app.executable_path.starts_with("http://") || app.executable_path.starts_with("https://") {
+        let custom = state
+            .storage
+            .lock()
+            .unwrap()
+            .load_settings()
+            .ok()
+            .and_then(|s| s.custom_brave_path);
+        return state
+            .platform
+            .open_url_in_brave(&app.executable_path, custom.as_deref())
+            .map_err(|e| e.to_string());
+    }
+
     launcher::launch_app_by_path(
         state.platform.as_ref(),
         &app.executable_path,

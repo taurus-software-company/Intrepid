@@ -1,24 +1,26 @@
 export interface LauncherCommand {
   id:
-    | "rescan"
-    | "settings"
-    | "add"
-    | "youtube"
-    | "explorer"
-    | "taskmgr"
-    | "terminal"
-    | "lock"
-    | "sleep"
-    | "signout"
-    | "restart";
+  | "rescan"
+  | "settings"
+  | "add"
+  | "youtube"
+  | "shortcuts"
+  | "explorer"
+  | "taskmgr"
+  | "terminal"
+  | "lock"
+  | "sleep"
+  | "signout"
+  | "restart";
   label: string;
   hint: string;
 }
 
 export const LAUNCHER_COMMANDS: LauncherCommand[] = [
   { id: "rescan", label: "Rescan applications", hint: "Discover installed apps" },
-  { id: "add", label: "Add application", hint: "Pick an .exe manually" },
+  { id: "add", label: "Add app or web link", hint: "Pick .exe or https:// URL" },
   { id: "youtube", label: "Open YouTube player", hint: "Brave app mode" },
+  { id: "shortcuts", label: "Keyboard shortcuts", hint: "View all hotkeys (F1)" },
   { id: "settings", label: "Open settings", hint: "Policy, boot shell, theme" },
   { id: "explorer", label: "Launch Windows desktop", hint: "Start explorer.exe" },
   { id: "taskmgr", label: "Open Task Manager", hint: "taskmgr.exe" },
@@ -163,4 +165,90 @@ export function evaluateMathExpression(input: string): string | null {
   } catch {
     return null;
   }
+}
+
+const LENGTH_TO_M: Record<string, number> = {
+  m: 1,
+  km: 1000,
+  cm: 0.01,
+  mm: 0.001,
+  mi: 1609.344,
+  yd: 0.9144,
+  ft: 0.3048,
+  in: 0.0254,
+};
+
+const WEIGHT_TO_G: Record<string, number> = {
+  g: 1,
+  kg: 1000,
+  mg: 0.001,
+  lb: 453.59237,
+  lbs: 453.59237,
+  oz: 28.349523125,
+};
+
+const DATA_TO_MB: Record<string, number> = {
+  kb: 1 / 1024,
+  mb: 1,
+  gb: 1024,
+  tb: 1024 * 1024,
+};
+
+/**
+ * Evaluates unit & base conversions like "100 km to mi", "72 f to c", "16 gb to mb", "0xff to dec".
+ */
+export function evaluateUnitConversion(input: string): string | null {
+  const m = input
+    .trim()
+    .toLowerCase()
+    .match(/^(0x[0-9a-f]+|0b[01]+|-?\d+(?:\.\d+)?)\s*([a-z]*)\s+(?:to|in)\s+([a-z]+)$/);
+  if (!m) return null;
+
+  const [, rawVal, fromUnit, toUnit] = m;
+
+  // Base conversions (hex / bin / dec)
+  if (rawVal.startsWith("0x") || rawVal.startsWith("0b") || (!fromUnit && ["hex", "dec", "bin"].includes(toUnit))) {
+    const num = rawVal.startsWith("0x")
+      ? parseInt(rawVal.slice(2), 16)
+      : rawVal.startsWith("0b")
+        ? parseInt(rawVal.slice(2), 2)
+        : Number(rawVal);
+    if (!Number.isFinite(num) || !Number.isInteger(num)) return null;
+    if (toUnit === "hex") return `0x${num.toString(16).toUpperCase()}`;
+    if (toUnit === "bin") return `0b${num.toString(2)}`;
+    if (toUnit === "dec") return String(num);
+    return null;
+  }
+
+  const val = Number(rawVal);
+  if (!Number.isFinite(val) || !fromUnit) return null;
+
+  // Temperature
+  if (["c", "f", "k"].includes(fromUnit) && ["c", "f", "k"].includes(toUnit)) {
+    const celsius =
+      fromUnit === "c" ? val : fromUnit === "f" ? ((val - 32) * 5) / 9 : val - 273.15;
+    const out =
+      toUnit === "c" ? celsius : toUnit === "f" ? (celsius * 9) / 5 + 32 : celsius + 273.15;
+    return `${Math.round(out * 100) / 100} °${toUnit.toUpperCase()}`;
+  }
+
+  // Length
+  if (fromUnit in LENGTH_TO_M && toUnit in LENGTH_TO_M) {
+    const out = (val * LENGTH_TO_M[fromUnit]) / LENGTH_TO_M[toUnit];
+    return `${Math.round(out * 10000) / 10000} ${toUnit}`;
+  }
+
+  // Weight
+  if (fromUnit in WEIGHT_TO_G && toUnit in WEIGHT_TO_G) {
+    const out = (val * WEIGHT_TO_G[fromUnit]) / WEIGHT_TO_G[toUnit];
+    return `${Math.round(out * 10000) / 10000} ${toUnit}`;
+  }
+
+  // Data size
+  if (fromUnit in DATA_TO_MB && toUnit in DATA_TO_MB) {
+    const out = (val * DATA_TO_MB[fromUnit]) / DATA_TO_MB[toUnit];
+    return `${Math.round(out * 10000) / 10000} ${toUnit.toUpperCase()}`;
+  }
+
+  return null;
 }

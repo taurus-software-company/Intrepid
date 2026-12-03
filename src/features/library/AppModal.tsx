@@ -181,7 +181,7 @@ export function AppModal({
         {!editingApp && (
           <label style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
             <span className="mono" style={{ fontSize: "var(--text-xs)", color: "var(--text-secondary)" }}>
-              Executable path
+              Executable path or Brave URL
             </span>
             <div style={{ display: "flex", gap: "var(--space-2)" }}>
               <input
@@ -189,7 +189,7 @@ export function AppModal({
                 required
                 value={executablePath}
                 onChange={(e) => setExecutablePath(e.target.value)}
-                placeholder="C:\Program Files\...\app.exe"
+                placeholder="C:\Program Files\...\app.exe or https://..."
                 style={{ ...inputStyle, flex: 1 }}
               />
               <Button variant="surface" size="sm" onClick={handleBrowseExe}>

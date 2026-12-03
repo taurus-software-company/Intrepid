@@ -2,13 +2,15 @@ import { listen } from "@tauri-apps/api/event";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActionPalette } from "@/features/library/ActionPalette";
 import { AppModal } from "@/features/library/AppModal";
-import { GroupSidebar, LibraryView } from "@/features/library/LibraryView";
+import { GroupSidebar, LibraryView, type SortMode } from "@/features/library/LibraryView";
+import { ShortcutsModal } from "@/features/library/ShortcutsModal";
 import { NowPlayingStrip } from "@/features/player/NowPlayingStrip";
 import { PolicyChip } from "@/features/policy/PolicyChip";
 import { CommandBar } from "@/features/search/CommandBar";
 import { SettingsDrawer } from "@/features/settings/SettingsDrawer";
 import {
   evaluateMathExpression,
+  evaluateUnitConversion,
   isWindowsPath,
   matchLauncherCommands,
   type LauncherCommand,
@@ -37,19 +39,27 @@ export function App() {
   const [activeGroupId, setActiveGroupId] = useState("all");
   const [query, setQuery] = useState("");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
+  const [sortMode, setSortMode] = useState<SortMode>("smart");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [scanning, setScanning] = useState(false);
   const [policyStatus, setPolicyStatus] = useState<PolicyStatus | null>(null);
   const [youtubeState, setYoutubeState] = useState<YoutubeState | null>(null);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [appModalOpen, setAppModalOpen] = useState(false);
   const [editingApp, setEditingApp] = useState<AppEntry | null>(null);
   const [actionApp, setActionApp] = useState<AppEntry | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
-  const [copiedMath, setCopiedMath] = useState(false);
+  const [copiedResult, setCopiedResult] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
   const [bootShellStatus, setBootShellStatus] = useState<BootShellStatus | null>(null);
   const [systemStats, setSystemStats] = useState<SystemStats | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 2400);
+  };
 
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -158,8 +168,19 @@ export function App() {
     const inGroup = visibleApps.filter(
       (a) => activeGroupId === "all" || a.groupId === activeGroupId
     );
-    return rankApps(inGroup, query);
-  }, [visibleApps, activeGroupId, query]);
+    const ranked = rankApps(inGroup, query);
+    if (query.trim().length > 0 || sortMode === "smart") return ranked;
+
+    const copy = [...ranked];
+    if (sortMode === "name") {
+      copy.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (sortMode === "frequent") {
+      copy.sort((a, b) => b.launchCount - a.launchCount || a.name.localeCompare(b.name));
+    } else if (sortMode === "recent") {
+      copy.sort((a, b) => (b.lastLaunchedAt ?? 0) - (a.lastLaunchedAt ?? 0) || a.name.localeCompare(b.name));
+    }
+    return copy;
+  }, [visibleApps, activeGroupId, query, sortMode]);
 
   const recentApps = useMemo(() => {
     if (activeGroupId !== "all" || query.trim().length > 0) return [];
@@ -170,6 +191,10 @@ export function App() {
   }, [visibleApps, activeGroupId, query]);
 
   const mathResult = useMemo(() => evaluateMathExpression(query), [query]);
+  const conversionResult = useMemo(
+    () => (mathResult === null ? evaluateUnitConversion(query) : null),
+    [query, mathResult]
+  );
   const matchedCommands = useMemo(() => matchLauncherCommands(query), [query]);
   const localPath = useMemo(
     () => (isWindowsPath(query) ? query.trim() : null),
@@ -184,6 +209,7 @@ export function App() {
     }
     if (
       mathResult === null &&
+      conversionResult === null &&
       matchedCommands.length === 0 &&
       localPath === null &&
       !trimmed.startsWith(">") &&
@@ -194,7 +220,7 @@ export function App() {
       return trimmed;
     }
     return null;
-  }, [query, mathResult, matchedCommands.length, localPath, filteredApps.length]);
+  }, [query, mathResult, conversionResult, matchedCommands.length, localPath, filteredApps.length]);
 
   useEffect(() => {
     setSelectedIndex(0);
@@ -211,6 +237,8 @@ export function App() {
       if (e.key === "Escape") {
         if (actionApp) {
           setActionApp(null);
+        } else if (shortcutsOpen) {
+          setShortcutsOpen(false);
         } else if (appModalOpen) {
           setAppModalOpen(false);
         } else if (settingsOpen) {
@@ -221,7 +249,13 @@ export function App() {
         return;
       }
 
-      if (settingsOpen || appModalOpen || actionApp) return;
+      if (e.key === "F1") {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+        return;
+      }
+
+      if (settingsOpen || appModalOpen || actionApp || shortcutsOpen) return;
 
       if (e.key === "/" && document.activeElement !== searchRef.current && !isInput) {
         e.preventDefault();
@@ -365,11 +399,13 @@ export function App() {
     }
   };
 
-  const handleCopyMath = () => {
-    if (mathResult === null) return;
-    void navigator.clipboard.writeText(mathResult).then(() => {
-      setCopiedMath(true);
-      setTimeout(() => setCopiedMath(false), 1200);
+  const handleCopyResult = () => {
+    const val = mathResult ?? conversionResult;
+    if (val === null) return;
+    void navigator.clipboard.writeText(val).then(() => {
+      setCopiedResult(true);
+      showToast(`Copied ${val}`);
+      setTimeout(() => setCopiedResult(false), 1200);
     });
   };
 
@@ -389,6 +425,8 @@ export function App() {
       setAppModalOpen(true);
     } else if (id === "youtube") {
       void handleOpenYoutube();
+    } else if (id === "shortcuts") {
+      setShortcutsOpen(true);
     } else if (id === "settings") {
       setSettingsOpen(true);
     } else if (
@@ -423,8 +461,8 @@ export function App() {
 
   const handleSubmitCommandBar = () => {
     const trimmed = query.trim();
-    if (mathResult !== null) {
-      handleCopyMath();
+    if (mathResult !== null || conversionResult !== null) {
+      handleCopyResult();
       return;
     }
     if (matchedCommands.length > 0) {
@@ -462,6 +500,17 @@ export function App() {
       const created = await api.createGroup(name);
       setGroups((prev) => [...prev, created]);
       setActiveGroupId(created.id);
+      showToast(`Created group “${created.name}”`);
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const handleRenameGroup = async (id: string, name: string) => {
+    try {
+      await api.renameGroup(id, name);
+      setGroups((prev) => prev.map((g) => (g.id === id ? { ...g, name } : g)));
+      showToast(`Renamed group to “${name}”`);
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : String(err));
     }
@@ -473,6 +522,7 @@ export function App() {
       setGroups((prev) => prev.filter((g) => g.id !== id));
       setApps((prev) => prev.map((a) => (a.groupId === id ? { ...a, groupId: "all" } : a)));
       if (activeGroupId === id) setActiveGroupId("all");
+      showToast("Group removed");
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : String(err));
     }
@@ -565,9 +615,11 @@ export function App() {
           counts={counts}
           onSelectGroup={setActiveGroupId}
           onCreateGroup={handleCreateGroup}
+          onRenameGroup={handleRenameGroup}
           onDeleteGroup={handleDeleteGroup}
           onDropAppToGroup={(appId, groupId) => void handleUpdateApp({ id: appId, groupId })}
           onOpenSettings={() => setSettingsOpen(true)}
+          onOpenShortcuts={() => setShortcutsOpen(true)}
         />
 
         <main className="main-pane">
@@ -578,8 +630,9 @@ export function App() {
               onSubmitFirst={handleSubmitCommandBar}
               inputRef={searchRef}
               mathResult={mathResult}
-              copiedMath={copiedMath}
-              onCopyMath={handleCopyMath}
+              conversionResult={conversionResult}
+              copiedResult={copiedResult}
+              onCopyResult={handleCopyResult}
               matchedCommands={matchedCommands}
               onRunCommand={handleRunCommand}
               braveSearchQuery={braveSearchQuery}
@@ -594,9 +647,11 @@ export function App() {
               apps={filteredApps}
               recentApps={recentApps}
               viewMode={viewMode}
+              sortMode={sortMode}
               selectedIndex={selectedIndex}
               onSelectIndex={setSelectedIndex}
               onViewModeChange={setViewMode}
+              onSortModeChange={setSortMode}
               onLaunch={handleLaunch}
               onOpenActions={(app) => setActionApp(app)}
               onAddApp={() => {
@@ -668,6 +723,32 @@ export function App() {
         onExportConfig={() => api.exportConfig()}
         onImportConfig={handleImportConfig}
       />
+      <ShortcutsModal
+        open={shortcutsOpen}
+        hotkey={settings?.hotkey ?? "Alt+Space"}
+        onClose={() => setShortcutsOpen(false)}
+      />
+
+      {toast && (
+        <div
+          role="status"
+          className="toast-banner mono"
+          style={{
+            position: "fixed",
+            right: "var(--space-6)",
+            bottom: "calc(var(--space-10) + var(--space-3))",
+            padding: "var(--space-2) var(--space-4)",
+            borderRadius: "var(--radius-sm)",
+            border: "var(--border-width) solid var(--border-default)",
+            background: "var(--bg-raised)",
+            color: "var(--text-primary)",
+            fontSize: "var(--text-xs)",
+            zIndex: 70,
+          }}
+        >
+          {toast}
+        </div>
+      )}
     </div>
   );
 }

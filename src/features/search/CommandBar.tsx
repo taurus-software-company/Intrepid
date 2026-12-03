@@ -1,5 +1,5 @@
-import { Calculator, FolderOpen, Globe, Search, Terminal } from "lucide-react";
-import type { RefObject } from "react";
+import { ArrowRightLeft, Calculator, FolderOpen, Globe, Search, Terminal, X } from "lucide-react";
+import { useEffect, useState, type RefObject } from "react";
 import type { LauncherCommand } from "@/lib/commandParser";
 
 interface CommandBarProps {
@@ -8,8 +8,9 @@ interface CommandBarProps {
   onSubmitFirst: () => void;
   inputRef: RefObject<HTMLInputElement>;
   mathResult: string | null;
-  copiedMath: boolean;
-  onCopyMath: () => void;
+  conversionResult: string | null;
+  copiedResult: boolean;
+  onCopyResult: () => void;
   matchedCommands: LauncherCommand[];
   onRunCommand: (id: LauncherCommand["id"]) => void;
   braveSearchQuery: string | null;
@@ -24,8 +25,9 @@ export function CommandBar({
   onSubmitFirst,
   inputRef,
   mathResult,
-  copiedMath,
-  onCopyMath,
+  conversionResult,
+  copiedResult,
+  onCopyResult,
   matchedCommands,
   onRunCommand,
   braveSearchQuery,
@@ -33,8 +35,15 @@ export function CommandBar({
   localPath,
   onOpenPath,
 }: CommandBarProps) {
+  const [cmdIndex, setCmdIndex] = useState(0);
+
+  useEffect(() => {
+    setCmdIndex(0);
+  }, [query]);
+
   const showDropdown =
     mathResult !== null ||
+    conversionResult !== null ||
     matchedCommands.length > 0 ||
     braveSearchQuery !== null ||
     localPath !== null;
@@ -61,12 +70,25 @@ export function CommandBar({
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
           onKeyDown={(e) => {
+            if (matchedCommands.length > 0 && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+              e.preventDefault();
+              setCmdIndex((i) =>
+                e.key === "ArrowDown"
+                  ? (i + 1) % matchedCommands.length
+                  : (i - 1 + matchedCommands.length) % matchedCommands.length
+              );
+              return;
+            }
             if (e.key === "Enter") {
               e.preventDefault();
-              onSubmitFirst();
+              if (matchedCommands.length > 0) {
+                onRunCommand(matchedCommands[cmdIndex]?.id ?? matchedCommands[0].id);
+              } else {
+                onSubmitFirst();
+              }
             }
           }}
-          placeholder="Search apps, math (24*8), >command, ?web search, or URL..."
+          placeholder="Search apps, math, units (100 km to mi), >command, ?web, or URL..."
           style={{
             flex: 1,
             minWidth: 0,
@@ -78,6 +100,25 @@ export function CommandBar({
             color: "var(--text-primary)",
           }}
         />
+        {query.length > 0 && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => {
+              onQueryChange("");
+              inputRef.current?.focus();
+            }}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              padding: "2px",
+              color: "var(--text-tertiary)",
+              borderRadius: "var(--radius-xs)",
+            }}
+          >
+            <X size={14} strokeWidth={1.5} />
+          </button>
+        )}
         <kbd
           className="mono"
           style={{
@@ -110,10 +151,11 @@ export function CommandBar({
             zIndex: 40,
           }}
         >
-          {mathResult !== null && (
+          {(mathResult !== null || conversionResult !== null) && (
             <button
               type="button"
-              onClick={onCopyMath}
+              className="cmd-item"
+              onClick={onCopyResult}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -125,46 +167,56 @@ export function CommandBar({
               }}
             >
               <span style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
-                <Calculator size={14} strokeWidth={1.5} style={{ color: "var(--accent-text)" }} />
+                {mathResult !== null ? (
+                  <Calculator size={14} strokeWidth={1.5} style={{ color: "var(--accent-text)" }} />
+                ) : (
+                  <ArrowRightLeft size={14} strokeWidth={1.5} style={{ color: "var(--accent-text)" }} />
+                )}
                 <span className="mono" style={{ fontSize: "var(--text-md)", fontWeight: "var(--weight-medium)" }}>
-                  = {mathResult}
+                  = {mathResult ?? conversionResult}
                 </span>
               </span>
               <span className="mono" style={{ fontSize: "var(--text-2xs)", color: "var(--text-tertiary)" }}>
-                {copiedMath ? "Copied" : "Enter to copy"}
+                {copiedResult ? "Copied" : "Enter to copy"}
               </span>
             </button>
           )}
 
-          {matchedCommands.map((cmd) => (
-            <button
-              key={cmd.id}
-              type="button"
-              onClick={() => onRunCommand(cmd.id)}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "var(--space-2) var(--space-3)",
-                borderRadius: "var(--radius-sm)",
-                textAlign: "left",
-              }}
-            >
-              <span style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
-                <Terminal size={14} strokeWidth={1.5} style={{ color: "var(--accent-text)" }} />
-                <span style={{ fontSize: "var(--text-sm)", color: "var(--text-primary)" }}>
-                  {cmd.label}
+          {matchedCommands.map((cmd, idx) => {
+            const active = idx === cmdIndex;
+            return (
+              <button
+                key={cmd.id}
+                type="button"
+                className="cmd-item"
+                onClick={() => onRunCommand(cmd.id)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  padding: "var(--space-2) var(--space-3)",
+                  borderRadius: "var(--radius-sm)",
+                  background: active ? "var(--bg-selected)" : "transparent",
+                  textAlign: "left",
+                }}
+              >
+                <span style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+                  <Terminal size={14} strokeWidth={1.5} style={{ color: "var(--accent-text)" }} />
+                  <span style={{ fontSize: "var(--text-sm)", color: "var(--text-primary)" }}>
+                    {cmd.label}
+                  </span>
                 </span>
-              </span>
-              <span className="mono" style={{ fontSize: "var(--text-2xs)", color: "var(--text-tertiary)" }}>
-                {cmd.hint}
-              </span>
-            </button>
-          ))}
+                <span className="mono" style={{ fontSize: "var(--text-2xs)", color: "var(--text-tertiary)" }}>
+                  {cmd.hint}
+                </span>
+              </button>
+            );
+          })}
 
           {braveSearchQuery !== null && (
             <button
               type="button"
+              className="cmd-item"
               onClick={() => onBraveSearch(braveSearchQuery)}
               style={{
                 display: "flex",
@@ -191,6 +243,7 @@ export function CommandBar({
           {localPath !== null && (
             <button
               type="button"
+              className="cmd-item"
               onClick={() => onOpenPath(localPath)}
               style={{
                 display: "flex",
