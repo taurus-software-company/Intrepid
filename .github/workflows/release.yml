@@ -30,6 +30,40 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Generate Tauri app icons if missing
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "src-tauri/icons/icon.ico")) {
+            Add-Type -AssemblyName System.Drawing
+            $size = 1024
+            $bmp = New-Object System.Drawing.Bitmap($size, $size)
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+
+            # Deep ink background (#0F0E10)
+            $bgBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 15, 14, 16))
+            $g.FillRectangle($bgBrush, 0, 0, $size, $size)
+
+            # Subtle inner border (#2B2A2F)
+            $borderPen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(255, 43, 42, 47), 24)
+            $g.DrawRectangle($borderPen, 64, 64, $size - 128, $size - 128)
+
+            # Ember accent vertical bar + geometric mark (#E0693A)
+            $emberBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 224, 105, 58))
+            $g.FillRectangle($emberBrush, 280, 256, 120, 512)
+
+            $lightBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 236, 234, 238))
+            $g.FillRectangle($lightBrush, 464, 256, 280, 108)
+            $g.FillRectangle($lightBrush, 464, 458, 200, 108)
+            $g.FillRectangle($lightBrush, 464, 660, 280, 108)
+
+            $bmp.Save("src-tauri/app-icon.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose()
+            $bmp.Dispose()
+            npx tauri icon src-tauri/app-icon.png
+            Remove-Item "src-tauri/app-icon.png" -Force
+          }
+
       - name: Build and release Tauri app
         uses: tauri-apps/tauri-action@v0
         env:
