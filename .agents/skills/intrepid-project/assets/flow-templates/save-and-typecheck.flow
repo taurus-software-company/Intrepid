@@ -1,0 +1,16 @@
+name = "Save and typecheck"
+description = "Run tsc --noEmit when a .ts file changes in the active workspace"
+enabled = false
+
+[trigger]
+type = "file_event"
+workspace = "current"
+pattern = "**/*.ts"
+event = "modified"
+debounce_ms = 800
+
+[[actions]]
+type = "run_terminal"
+session = "workspace"
+command = ["npx", "tsc", "--noEmit"]
+requires_approval = false

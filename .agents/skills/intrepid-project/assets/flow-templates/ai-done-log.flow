@@ -1,0 +1,12 @@
+name = "Log completed AI tasks"
+description = "When the assistant marks a task done, append it to tasks.md"
+enabled = false
+
+[trigger]
+type = "ai_event"
+event = "task_completed"
+
+[[actions]]
+type = "append_file"
+path = "{{workspace.root}}/tasks.md"
+content = "- [x] {{trigger.task_summary}} ({{trigger.timestamp}})"
