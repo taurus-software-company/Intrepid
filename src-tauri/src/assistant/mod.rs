@@ -498,6 +498,7 @@ fn extract_after_prefix<'a>(original: &'a str, lower: &str, prefixes: &[&str]) -
             if original.is_char_boundary(offset) {
                 return Some(original[offset..].trim());
             }
+            // If not a char boundary, return the lowercase version's rest
             return Some(rest.trim());
         }
     }

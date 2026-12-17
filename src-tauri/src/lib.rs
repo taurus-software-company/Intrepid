@@ -1,11 +1,20 @@
+mod ai;
 mod assistant;
+mod catalog;
 mod discovery;
+mod error;
+mod flows;
+mod ide;
 mod launcher;
 mod models;
 mod platform;
 mod policy;
+mod security;
 mod storage;
+mod terminal;
+mod tools;
 mod tray;
+mod vpn;
 mod youtube;
 
 use std::path::PathBuf;

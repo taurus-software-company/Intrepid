@@ -25,6 +25,5 @@ thiserror = "2"
 sysinfo = "0.33"
 tokio = { version = "1", features = ["sync", "time", "rt-multi-thread"] }
 url = "2"
-
-[target.'cfg(windows)'.dependencies]
 winreg = "0.52"
+uuid = "1"

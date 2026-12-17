@@ -47,3 +47,5 @@ src-tauri/target/
 .npmrc
 .yarnrc
 .pnpmrc
+
+.agents/skills/intrepid-project/mcp_config_settings.json
