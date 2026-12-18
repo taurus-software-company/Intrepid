@@ -1,0 +1,20 @@
+name = "Morning work"
+description = "Every weekday at 9:00, launch the Work group and open the catalog"
+enabled = false
+
+[trigger]
+type = "schedule"
+cron = "0 9 * * 1-5"
+
+[[actions]]
+type = "launch_app"
+app_id = "<work-group-first-app>"
+
+[[actions]]
+type = "open_url"
+url = "https://github.com/notifications"
+
+[[actions]]
+type = "notify"
+title = "Intrepid"
+body = "Work group launched. Catalog ready."

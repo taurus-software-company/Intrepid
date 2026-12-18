@@ -3,20 +3,56 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Intrepid — Desktop Launcher &amp; Brave-Only Policy</title>
+    <meta name="color-scheme" content="dark light" />
+    <title>Intrepid — A local-first command center for Windows</title>
     <meta
       name="description"
-      content="Intrepid is a fast, local-first Windows desktop launcher built with Tauri v2 and Rust, featuring Brave-only browser enforcement and an isolated YouTube app-mode player."
+      content="Intrepid is a local-first Windows command center built with Tauri v2 and Rust: app launcher, Brave-only browser policy, built-in IDE, PTY terminal, local AI, and Intrepid Flows."
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600&display=swap"
-      rel="stylesheet"
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Intrepid — A local-first command center for Windows" />
+    <meta
+      property="og:description"
+      content="One window for your apps, your browser policy, your editor, your terminal, and an AI assistant that runs on your machine. No accounts. No telemetry."
     />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:url" content="https://intrepid.taurus.software" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Intrepid — A local-first command center for Windows" />
+    <meta
+      name="twitter:description"
+      content="One window for your apps, your browser policy, your editor, your terminal, and an AI assistant that runs on your machine. No accounts. No telemetry."
+    />
+    <meta name="twitter:image" content="/og-image.png" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/styles.css" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Intrepid",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "DeveloperApplication",
+        "license": "https://opensource.org/licenses/MIT",
+        "description": "A local-first command center for Windows built with Tauri v2 and Rust.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
   </head>
   <body>
+    <a href="#main-content" class="skip-link">Skip to content</a>
+
     <header class="topbar">
       <div class="container topbar-inner">
         <a href="/" class="wordmark">
@@ -25,12 +61,54 @@
         </a>
 
         <nav class="nav-actions" aria-label="Primary">
-          <div class="accent-dots" aria-label="Accent color">
-            <button type="button" class="accent-dot" data-set-accent="ember" aria-label="Ember accent"></button>
-            <button type="button" class="accent-dot" data-set-accent="moss" aria-label="Moss accent"></button>
-            <button type="button" class="accent-dot" data-set-accent="steel" aria-label="Steel accent"></button>
+          <div class="accent-dots" role="radiogroup" aria-label="Accent color">
+            <button
+              type="button"
+              class="accent-dot"
+              data-set-accent="ember"
+              role="radio"
+              aria-checked="true"
+              aria-label="Ember accent"
+            ></button>
+            <button
+              type="button"
+              class="accent-dot"
+              data-set-accent="moss"
+              role="radio"
+              aria-checked="false"
+              aria-label="Moss accent"
+            ></button>
+            <button
+              type="button"
+              class="accent-dot"
+              data-set-accent="steel"
+              role="radio"
+              aria-checked="false"
+              aria-label="Steel accent"
+            ></button>
           </div>
-          <button type="button" id="theme-toggle" class="btn btn-ghost">Light</button>
+          <button
+            type="button"
+            id="theme-toggle"
+            class="btn btn-ghost"
+            aria-label="Toggle color theme"
+            aria-pressed="false"
+            title="Toggle theme"
+          >
+            <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="8" cy="8" r="3" />
+              <path d="M8 1.5v1M8 13.5v1M3.4 3.4l.7.7M11.9 11.9l.7.7M1.5 8h1M13.5 8h1M3.4 12.6l.7-.7M11.9 4.1l.7-.7" />
+            </svg>
+            <span class="visually-hidden">Toggle color theme</span>
+          </button>
+          <a
+            href="https://github.com/taurus-software-company/Intrepid/blob/main/intrepid_project_plan.md"
+            target="_blank"
+            rel="noreferrer"
+            class="btn btn-ghost"
+          >
+            Plan
+          </a>
           <a
             href="https://github.com/taurus-software-company/Intrepid"
             target="_blank"
@@ -51,22 +129,19 @@
       </div>
     </header>
 
-    <main>
+    <main id="main-content">
       <section class="hero">
         <div class="container">
           <div class="hero-meta">
-            <span>Tauri v2 · Rust · Windows</span>
-            <span>·</span>
-            <span>Local-first SQLite</span>
+            <span class="mono">Tauri v2 · Rust · Windows</span>
           </div>
 
           <h1 class="hero-title">
-            One launcher. Brave-only browsing. Zero clutter.
+            A local-first command center for people who live in their launcher.
           </h1>
 
           <p class="hero-copy">
-            Intrepid organizes your installed Windows applications behind a keyboard-first command bar,
-            keeps non-Brave browsers closed in the background, and runs YouTube in an isolated Brave app window.
+            One window for your apps, your browser policy, your editor, your terminal, and an AI assistant that runs on your machine. No accounts. No telemetry.
           </p>
 
           <div class="hero-cta">
@@ -88,58 +163,216 @@
             </a>
           </div>
 
-          <div class="preview-window" aria-label="Interactive Intrepid preview">
+          <div class="trust-row mono">
+            <span>MIT licensed</span>
+            <span aria-hidden="true">·</span>
+            <span>Local-first SQLite</span>
+            <span aria-hidden="true">·</span>
+            <span>No telemetry</span>
+            <span aria-hidden="true">·</span>
+            <span>No account required</span>
+          </div>
+
+          <div class="quickstart">
+            <span class="mono">winget install Intrepid</span>
+            <button
+              type="button"
+              class="copy-btn"
+              aria-label="Copy install command"
+              data-copy="winget install Intrepid"
+            >
+              <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                <path d="M3.5 10.5h-1a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v1" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section preview-section" aria-label="Interactive Intrepid preview">
+        <div class="container">
+          <div class="preview-window">
             <div class="preview-titlebar">
-              <span class="mono" style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;">
-                intrepid
-              </span>
-              <button type="button" id="policy-chip" class="status-chip" title="Click to cycle policy mode">
+              <span class="mono preview-wordmark">intrepid</span>
+              <nav class="preview-tabs" role="tablist" aria-label="Preview views">
+                <button type="button" role="tab" aria-selected="true" aria-controls="tab-library" id="tab-btn-library">Library</button>
+                <button type="button" role="tab" aria-selected="false" aria-controls="tab-ide" id="tab-btn-ide">IDE</button>
+                <button type="button" role="tab" aria-selected="false" aria-controls="tab-terminal" id="tab-btn-terminal">Terminal</button>
+                <button type="button" role="tab" aria-selected="false" aria-controls="tab-ai" id="tab-btn-ai">AI</button>
+                <button type="button" role="tab" aria-selected="false" aria-controls="tab-flows" id="tab-btn-flows">Flows</button>
+                <button type="button" role="tab" aria-selected="false" aria-controls="tab-catalog" id="tab-btn-catalog">Catalog</button>
+                <button type="button" role="tab" aria-selected="false" aria-controls="tab-vpn" id="tab-btn-vpn">VPN</button>
+              </nav>
+              <button type="button" id="policy-chip" class="status-chip" title="Click to cycle policy mode" aria-live="polite">
                 <span class="status-dot" aria-hidden="true"></span>
                 <span id="policy-chip-label">Brave only · Guard</span>
               </button>
             </div>
 
             <div class="preview-body">
-              <aside class="preview-sidebar" aria-label="App groups">
-                <div class="sidebar-label">Groups</div>
-                <button type="button" class="group-btn active" data-group="all">
-                  <span>All Apps</span>
-                  <span class="mono" style="font-size: 11px; color: var(--text-tertiary);">8</span>
-                </button>
-                <button type="button" class="group-btn" data-group="work">
-                  <span>Work</span>
-                  <span class="mono" style="font-size: 11px; color: var(--text-tertiary);">5</span>
-                </button>
-                <button type="button" class="group-btn" data-group="media">
-                  <span>Media</span>
-                  <span class="mono" style="font-size: 11px; color: var(--text-tertiary);">2</span>
-                </button>
-                <button type="button" class="group-btn" data-group="games">
-                  <span>Games</span>
-                  <span class="mono" style="font-size: 11px; color: var(--text-tertiary);">1</span>
-                </button>
-              </aside>
+              <div role="tabpanel" id="tab-library" aria-labelledby="tab-btn-library" class="preview-library">
+                <aside class="preview-sidebar" aria-label="App groups">
+                  <div class="sidebar-label">Groups</div>
+                  <button type="button" class="group-btn active" data-group="all">
+                    <span>All Apps</span>
+                    <span class="mono group-count" data-count-for="all">8</span>
+                  </button>
+                  <button type="button" class="group-btn" data-group="work">
+                    <span>Work</span>
+                    <span class="mono group-count" data-count-for="work">5</span>
+                  </button>
+                  <button type="button" class="group-btn" data-group="media">
+                    <span>Media</span>
+                    <span class="mono group-count" data-count-for="media">2</span>
+                  </button>
+                  <button type="button" class="group-btn" data-group="games">
+                    <span>Games</span>
+                    <span class="mono group-count" data-count-for="games">1</span>
+                  </button>
+                </aside>
 
-              <div class="preview-main">
-                <div class="preview-search-wrap">
-                  <div class="preview-search">
-                    <input
-                      id="preview-search-input"
-                      type="text"
-                      placeholder="Try typing: brave, code, or steam..."
-                      aria-label="Filter preview apps"
-                    />
-                    <span class="kbd">/</span>
+                <div class="preview-main">
+                  <div class="preview-search-wrap">
+                    <div class="preview-search">
+                      <input
+                        id="preview-search-input"
+                        type="text"
+                        placeholder="Try typing: brave, code, or steam..."
+                        aria-label="Filter preview apps"
+                      />
+                      <span class="kbd">/</span>
+                    </div>
+                  </div>
+
+                  <div id="preview-grid" class="preview-grid"></div>
+
+                  <div class="preview-player">
+                    <span class="mono player-status">YouTube player</span>
+                    <span class="mono player-cmd">
+                      brave.exe --app=https://www.youtube.com --user-data-dir=...
+                    </span>
                   </div>
                 </div>
+              </div>
 
-                <div id="preview-grid" class="preview-grid"></div>
+              <div role="tabpanel" id="tab-ide" aria-labelledby="tab-btn-ide" hidden>
+                <div class="ide-mock">
+                  <aside class="ide-tree" aria-label="File tree">
+                    <div class="tree-row"><span class="tree-caret">▾</span> src</div>
+                    <div class="tree-row indent"><span class="tree-file"></span> main.rs</div>
+                    <div class="tree-row indent"><span class="tree-file"></span> lib.rs</div>
+                    <div class="tree-row"><span class="tree-caret">▾</span> features</div>
+                    <div class="tree-row indent"><span class="tree-file"></span> library.rs</div>
+                    <div class="tree-row"><span class="tree-file"></span> Cargo.toml</div>
+                  </aside>
+                  <div class="ide-editor" aria-label="Editor">
+                    <div class="ide-tab">main.rs <span class="dirty-dot" aria-label="Unsaved changes"></span></div>
+                    <pre class="code">
+<span class="tok-key">fn</span> <span class="tok-fn">main</span>() {
+    tauri::Builder::<span class="tok-type">default</span>()
+        .invoke_handler(tauri::generate_handler![
+            discovery::scan,
+            launcher::launch,
+            policy::status,
+        ])
+        .run(tauri::generate_context!())
+        .expect(<span class="tok-str">"error while running tauri application"</span>);
+}</pre>
+                  </div>
+                </div>
+              </div>
 
-                <div class="preview-player">
-                  <span class="mono" style="color: var(--status-success);">YouTube player</span>
-                  <span class="mono" style="color: var(--text-tertiary);">
-                    brave.exe --app=https://www.youtube.com --user-data-dir=...
-                  </span>
+              <div role="tabpanel" id="tab-terminal" aria-labelledby="tab-btn-terminal" hidden>
+                <pre class="terminal-mock"><span class="term-prompt">~ $</span> cargo run --release
+<span class="term-muted">   Compiling intrepid v0.1.0 (src-tauri)</span>
+<span class="term-muted">    Finished release [optimized] target(s) in 42.18s</span>
+<span class="term-muted">     Running `target/release/intrepid`</span>
+<span class="term-prompt">~ $</span> <span class="term-cursor" aria-hidden="true"></span></pre>
+              </div>
+
+              <div role="tabpanel" id="tab-ai" aria-labelledby="tab-btn-ai" hidden>
+                <div class="ai-mock">
+                  <div class="ai-msg user">Add a dark mode toggle to the settings page.</div>
+                  <div class="ai-msg assistant">
+                    I'll add it to <code>features/settings/Appearance.tsx</code>. This will touch the theme store and the settings panel.
+                  </div>
+                  <div class="ai-tool-call">
+                    <div class="ai-tool-head">
+                      <span class="mono">write_file</span>
+                      <span class="mono ai-tool-status pending">pending</span>
+                    </div>
+                    <div class="ai-tool-target mono">features/settings/Appearance.tsx</div>
+                    <div class="ai-tool-actions">
+                      <button type="button" class="btn btn-surface" data-ai-action="approved">Allow once</button>
+                      <button type="button" class="btn btn-ghost" data-ai-action="approved">Allow for session</button>
+                      <button type="button" class="btn btn-ghost" data-ai-action="denied">Deny</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div role="tabpanel" id="tab-flows" aria-labelledby="tab-btn-flows" hidden>
+                <div class="flows-mock">
+                  <pre class="code">name = <span class="tok-str">"Save and typecheck"</span>
+enabled = <span class="tok-bool">false</span>
+
+[trigger]
+type = <span class="tok-str">"file_event"</span>
+pattern = <span class="tok-str">"**/*.ts"</span>
+
+[[actions]]
+type = <span class="tok-str">"run_terminal"</span>
+command = [<span class="tok-str">"npx"</span>, <span class="tok-str">"tsc"</span>, <span class="tok-str">"--noEmit"</span>]
+requires_approval = <span class="tok-bool">false</span></pre>
+                  <ol class="flows-timeline">
+                    <li><span class="mono">1</span> Trigger · file modified</li>
+                    <li><span class="mono">2</span> Action · run_terminal <span class="badge-allow">allow-listed</span></li>
+                  </ol>
+                </div>
+              </div>
+
+              <div role="tabpanel" id="tab-catalog" aria-labelledby="tab-btn-catalog" hidden>
+                <div class="catalog-mock">
+                  <div class="catalog-search">
+                    <span class="mono">/</span>
+                    <input type="text" value="postgres gui" readonly aria-label="Catalog search preview" />
+                  </div>
+                  <div class="catalog-group">
+                    <div class="catalog-group-label">Open source alternatives</div>
+                    <div class="catalog-item">
+                      <span>DBeaver</span>
+                      <span class="mono catalog-meta">Apache-2.0 · 38k ★</span>
+                    </div>
+                  </div>
+                  <div class="catalog-group">
+                    <div class="catalog-group-label">AI coding templates</div>
+                    <div class="catalog-item">
+                      <span>postgres-analyzer</span>
+                      <span class="mono catalog-meta">agent · 2.1k installs</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div role="tabpanel" id="tab-vpn" aria-labelledby="tab-btn-vpn" hidden>
+                <div class="vpn-mock">
+                  <div class="vpn-status">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span>Connected</span>
+                    <span class="mono">ams-1</span>
+                  </div>
+                  <dl class="vpn-meta">
+                    <dt>Endpoint</dt>
+                    <dd class="mono">ams-1.example.net:51820</dd>
+                    <dt>Handshake</dt>
+                    <dd class="mono">12s ago</dd>
+                    <dt>Transferred</dt>
+                    <dd class="mono">4.2 MB ↓ · 812 KB ↑</dd>
+                  </dl>
+                  <div class="vpn-note">
+                    Keys are stored in the OS credential vault. No account, no server fleet, no subscription.
+                  </div>
                 </div>
               </div>
             </div>
@@ -147,29 +380,132 @@
         </div>
       </section>
 
-      <section class="section">
+      <section class="section" id="features">
         <div class="container">
-          <div class="section-label">Core capabilities</div>
+          <div class="section-label">What's inside</div>
           <div class="feature-grid">
             <article class="feature-cell">
-              <h3>Fast app library</h3>
+              <div class="feature-head">
+                <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="2" width="5" height="5" rx="1" />
+                  <rect x="9" y="2" width="5" height="5" rx="1" />
+                  <rect x="2" y="9" width="5" height="5" rx="1" />
+                  <rect x="9" y="9" width="5" height="5" rx="1" />
+                </svg>
+                <span class="mono feature-eyebrow">Launcher</span>
+              </div>
+              <h3>App library</h3>
               <p>
-                Scans Registry uninstall entries and Program Files, groups apps into Work, Media, and Games,
-                and persists launch frequency locally in SQLite. No cloud, no telemetry.
+                Scans Start menu shortcuts, registry uninstall entries, and Program Files. Groups, pins, and fuzzy search. Launch in milliseconds.
               </p>
             </article>
+
             <article class="feature-cell">
-              <h3>Brave-only enforcement</h3>
+              <div class="feature-head">
+                <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8 1.5l5 2v4c0 3.3-2.1 5.8-5 7-2.9-1.2-5-3.7-5-7v-4l5-2z" />
+                </svg>
+                <span class="mono feature-eyebrow">Browser</span>
+              </div>
+              <h3>Brave-only policy</h3>
               <p>
-                A lightweight Rust background watcher monitors browser processes and enforces your chosen
-                policy mode without heavy system overhead.
+                Soft hides other browsers. Guard closes them. Strict applies system restrictions and always writes a rollback script first.
               </p>
             </article>
+
             <article class="feature-cell">
-              <h3>Standalone YouTube</h3>
+              <div class="feature-head">
+                <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="4.5,3 13,8 4.5,13" />
+                </svg>
+                <span class="mono feature-eyebrow">Media</span>
+              </div>
+              <h3>Ad-free YouTube</h3>
               <p>
-                Opens YouTube in Brave app mode with a dedicated profile directory, keeping media sessions
-                separate from everyday browsing.
+                Runs YouTube in a Brave app-mode window with a dedicated profile. Ad filtering via Brave Shields and a local adblock-rust proxy. Not a Premium bypass.
+              </p>
+            </article>
+
+            <article class="feature-cell">
+              <div class="feature-head">
+                <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="5.5,4.5 2,8 5.5,11.5" />
+                  <polyline points="10.5,4.5 14,8 10.5,11.5" />
+                  <line x1="9" y1="3" x2="7" y2="13" />
+                </svg>
+                <span class="mono feature-eyebrow">Coding</span>
+              </div>
+              <h3>A real IDE</h3>
+              <p>
+                Monaco editor, file explorer, workspace search, and inline diffs. Opens as a panel in the same window as everything else.
+              </p>
+            </article>
+
+            <article class="feature-cell">
+              <div class="feature-head">
+                <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="3,5 6.5,8 3,11" />
+                  <line x1="8" y1="11.5" x2="13" y2="11.5" />
+                </svg>
+                <span class="mono feature-eyebrow">Coding</span>
+              </div>
+              <h3>A real terminal</h3>
+              <p>
+                PTY-backed with a WebGL renderer. pwsh or cmd on Windows, $SHELL on Unix. Multiple sessions, scrollback preserved.
+              </p>
+            </article>
+
+            <article class="feature-cell">
+              <div class="feature-head">
+                <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8 2v2M8 12v2M2 8h2M12 8h2M3.8 3.8l1.4 1.4M10.8 10.8l1.4 1.4M3.8 12.2l1.4-1.4M10.8 5.2l1.4-1.4" />
+                </svg>
+                <span class="mono feature-eyebrow">Assistance</span>
+              </div>
+              <h3>Local-first AI</h3>
+              <p>
+                Runs on Ollama at 127.0.0.1 by default. OpenRouter is optional with your own key. Every tool call requires an explicit approval.
+              </p>
+            </article>
+
+            <article class="feature-cell">
+              <div class="feature-head">
+                <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="9,1.5 3.5,9 8,9 7,14.5 12.5,7 8,7" />
+                </svg>
+                <span class="mono feature-eyebrow">Automation</span>
+              </div>
+              <h3>Intrepid Flows</h3>
+              <p>
+                Local, event-driven automation. Flows are TOML files. Every process spawn and file write is approval-gated or allow-listed.
+              </p>
+            </article>
+
+            <article class="feature-cell">
+              <div class="feature-head">
+                <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="7" width="10" height="7" rx="1.5" />
+                  <path d="M5 7V5a3 3 0 0 1 6 0v2" />
+                </svg>
+                <span class="mono feature-eyebrow">Privacy</span>
+              </div>
+              <h3>Free WireGuard VPN</h3>
+              <p>
+                Built on boringtun. You supply the profile. Keys live in the OS credential vault, never in the database. No subscription.
+              </p>
+            </article>
+
+            <article class="feature-cell">
+              <div class="feature-head">
+                <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6" />
+                  <polygon points="10.2,5.8 8.9,8.9 5.8,10.2 7.1,7.1" />
+                </svg>
+                <span class="mono feature-eyebrow">Discovery</span>
+              </div>
+              <h3>Productivity Catalog</h3>
+              <p>
+                Open-source alternatives and Claude Code templates in one search. The catalog produces terminal commands. It never executes them.
               </p>
             </article>
           </div>
@@ -183,11 +519,10 @@
             <div class="policy-card">
               <div class="policy-card-head">
                 <h3>Soft</h3>
-                <span class="kbd">Active</span>
+                <span class="kbd">Optional</span>
               </div>
               <p>
-                Hides other browsers from the Intrepid library and routes links opened from Intrepid
-                directly to Brave.
+                Hides other browsers from the Intrepid library and routes links opened from Intrepid directly to Brave.
               </p>
             </div>
             <div class="policy-card">
@@ -196,8 +531,7 @@
                 <span class="kbd">Default</span>
               </div>
               <p>
-                Background Rust watcher detects Chrome, Edge, Firefox, Opera, Vivaldi, Tor, DuckDuckGo,
-                and Arc processes and closes them automatically.
+                Background Rust watcher detects Chrome, Edge, Firefox, Opera, Vivaldi, Tor, DuckDuckGo, and Arc processes and closes them automatically.
               </p>
             </div>
             <div class="policy-card">
@@ -206,19 +540,499 @@
                 <span class="kbd">Planned</span>
               </div>
               <p>
-                Opt-in system-level restrictions with explicit confirmation and an automatic rollback script
-                written before any change.
+                Opt-in system-level restrictions with explicit confirmation and an automatic rollback script written before any change.
               </p>
             </div>
           </div>
         </div>
       </section>
+
+      <section class="section deep-dive" id="command-palette">
+        <div class="container deep-dive-grid">
+          <div class="deep-dive-copy">
+            <div class="section-label">Command palette</div>
+            <h2>The command bar is the hero.</h2>
+            <p>
+              Open it with <kbd>Alt+Space</kbd>. Type three characters and the right app, action, or file appears. Press <kbd>Enter</kbd> to launch, <kbd>Tab</kbd> to switch groups, <kbd>Ctrl+K</kbd> for actions. The same bar opens the IDE, focuses the terminal, opens the AI panel, and runs Flows.
+            </p>
+          </div>
+          <div class="palette-mock" aria-label="Command palette example">
+            <div class="palette-input">
+              <span class="mono">/</span>
+              <span class="palette-query">br</span>
+            </div>
+            <div class="palette-results">
+              <div class="palette-row active">
+                <span class="palette-monogram">B</span>
+                <span class="palette-name">Brave</span>
+                <span class="mono palette-path">C:\Program Files\BraveSoftware\brave.exe</span>
+              </div>
+              <div class="palette-row">
+                <span class="palette-monogram">B</span>
+                <span class="palette-name">Brave Beta</span>
+                <span class="mono palette-path">C:\Program Files\BraveSoftware\beta.exe</span>
+              </div>
+              <div class="palette-row">
+                <span class="palette-monogram">Bp</span>
+                <span class="palette-name">Breakpoint</span>
+                <span class="mono palette-path">dev tools · action</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section deep-dive" id="ide-terminal">
+        <div class="container">
+          <div class="deep-dive-header">
+            <div class="section-label">IDE + terminal</div>
+            <h2>The editor and terminal open in the same window.</h2>
+            <p>
+              Monaco on the front, portable-pty on the back. One workspace per project, one terminal per workspace, one shortcut to toggle between them. Nothing is spawned with a shell string — every process is an explicit argument vector.
+            </p>
+          </div>
+          <div class="deep-dive-grid">
+            <div>
+              <div class="ide-mock">
+                <aside class="ide-tree" aria-label="File tree">
+                  <div class="tree-row"><span class="tree-caret">▾</span> src-tauri</div>
+                  <div class="tree-row indent"><span class="tree-file"></span> main.rs</div>
+                  <div class="tree-row indent"><span class="tree-file"></span> policy.rs</div>
+                  <div class="tree-row"><span class="tree-caret">▾</span> src</div>
+                  <div class="tree-row indent"><span class="tree-file"></span> App.tsx</div>
+                </aside>
+                <div class="ide-editor">
+                  <div class="ide-tab">policy.rs <span class="dirty-dot" aria-hidden="true"></span></div>
+                  <pre class="code"><span class="tok-key">pub fn</span> <span class="tok-fn">enforce</span>(mode: PolicyMode) {
+    <span class="tok-key">if</span> mode == PolicyMode::Guard {
+        watcher::close_disallowed();
+    }
+}</pre>
+                </div>
+              </div>
+              <a href="#tab-btn-ide" class="deep-dive-link" data-select-tab="ide">Open the IDE tab in the preview above →</a>
+            </div>
+            <div>
+              <pre class="terminal-mock"><span class="term-prompt">~/Intrepid $</span> pnpm tauri dev
+<span class="term-muted">   Compiling intrepid v0.1.0</span>
+<span class="term-muted">    Finished dev [unoptimized] target(s)</span>
+<span class="term-prompt">~/Intrepid $</span> <span class="term-cursor" aria-hidden="true"></span></pre>
+              <a href="#tab-btn-terminal" class="deep-dive-link" data-select-tab="terminal">Open the Terminal tab in the preview above →</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section deep-dive" id="local-ai">
+        <div class="container deep-dive-narrow">
+          <div class="section-label">Local AI</div>
+          <h2>The AI runs on your machine by default.</h2>
+          <p>
+            Intrepid ships configured for Ollama at <code>127.0.0.1</code>. No account, no key, no data leaving the machine. If you want a hosted model, OpenRouter is supported with your own key, and any OpenAI-compatible endpoint works. The assistant reads files, searches the workspace, and proposes terminal commands, and every destructive action requires an explicit Allow once / session / deny prompt.
+          </p>
+          <pre class="code"># intrepid.config.toml
+[ai]
+provider = "ollama"
+base_url = "http://127.0.0.1:11434"
+model = "qwen2.5-coder:7b"
+# openrouter is optional and off by default
+# provider = "openrouter"
+# model = "qwen/qwen3-coder:free"</pre>
+        </div>
+      </section>
+
+      <section class="section deep-dive" id="flows">
+        <div class="container deep-dive-grid">
+          <pre class="code">name = <span class="tok-str">"Save and typecheck"</span>
+enabled = <span class="tok-bool">false</span>
+
+[trigger]
+type = <span class="tok-str">"file_event"</span>
+pattern = <span class="tok-str">"**/*.ts"</span>
+
+[[actions]]
+type = <span class="tok-str">"run_terminal"</span>
+command = [<span class="tok-str">"npx"</span>, <span class="tok-str">"tsc"</span>, <span class="tok-str">"--noEmit"</span>]
+requires_approval = <span class="tok-bool">false</span></pre>
+          <div class="deep-dive-copy">
+            <div class="section-label">Intrepid Flows</div>
+            <h2>Automate the parts that repeat.</h2>
+            <p>
+              Flows are plain TOML files, versionable in git. A flow is a trigger and a list of actions. Every action that spawns a process or writes a file requires either an allow-list entry or a per-run approval. New flows start disabled and in dry-run mode.
+            </p>
+            <ol class="flows-timeline">
+              <li><span class="mono">1</span> Trigger · file modified</li>
+              <li><span class="mono">2</span> Action · run_terminal <span class="badge-allow">allow-listed</span></li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="security">
+        <div class="container deep-dive-narrow">
+          <div class="section-label">Security &amp; honesty</div>
+          <h2>Honest by default.</h2>
+          <p>
+            Intrepid asks for a lot: filesystem, process spawn, network, credentials, and optional AI tool calls. Here is exactly what it does with each.
+          </p>
+          <ul class="security-list">
+            <li>
+              <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3.5,8.5 6.5,11.5 12.5,4.5" />
+              </svg>
+              <span><strong>No silent execution.</strong> Every write, spawn, and tool call requires approval unless allow-listed.</span>
+            </li>
+            <li>
+              <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3.5,8.5 6.5,11.5 12.5,4.5" />
+              </svg>
+              <span><strong>Every path is validated.</strong> File operations are checked against registered workspaces. Processes are spawned with explicit argument vectors.</span>
+            </li>
+            <li>
+              <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3.5,8.5 6.5,11.5 12.5,4.5" />
+              </svg>
+              <span><strong>Minimal capabilities.</strong> Each Tauri module declares only the permissions it needs. No wildcard.</span>
+            </li>
+            <li>
+              <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3.5,8.5 6.5,11.5 12.5,4.5" />
+              </svg>
+              <span><strong>No remote content in the main webview.</strong> External content renders in a sandboxed webview.</span>
+            </li>
+            <li>
+              <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3.5,8.5 6.5,11.5 12.5,4.5" />
+              </svg>
+              <span><strong>Local-first.</strong> No telemetry, no cloud sync, no account. The only network calls are OpenRouter (your key) and catalog feeds.</span>
+            </li>
+            <li>
+              <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="7" width="10" height="7" rx="1.5" />
+                <path d="M5 7V5a3 3 0 0 1 6 0v2" />
+              </svg>
+              <span><strong>Credentials in the OS keyring.</strong> VPN private keys never touch SQLite, logs, or exports.</span>
+            </li>
+            <li>
+              <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3.5,8.5 6.5,11.5 12.5,4.5" />
+              </svg>
+              <span><strong>Emergency disable.</strong> Strict browser policy is opt-in, always writes a restore script, and has a documented one-click rollback.</span>
+            </li>
+          </ul>
+          <a
+            href="https://github.com/taurus-software-company/Intrepid/blob/main/intrepid_project_plan.md#security-and-honesty-notes"
+            target="_blank"
+            rel="noreferrer"
+            class="deep-dive-link"
+          >
+            Read the full security model →
+          </a>
+        </div>
+      </section>
+
+      <section class="section" id="comparison">
+        <div class="container">
+          <div class="section-label">Comparison</div>
+          <div class="table-wrap">
+            <table class="comparison-table">
+              <thead>
+                <tr>
+                  <th>Capability</th>
+                  <th>Intrepid</th>
+                  <th>Start menu</th>
+                  <th>Raycast</th>
+                  <th>Alfred</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>App library</td>
+                  <td>✓</td>
+                  <td>✓</td>
+                  <td>✓</td>
+                  <td>✓</td>
+                </tr>
+                <tr>
+                  <td>Brave-only policy</td>
+                  <td>✓</td>
+                  <td>—</td>
+                  <td>—</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>Ad-free YouTube</td>
+                  <td>✓</td>
+                  <td>—</td>
+                  <td>—</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>Built-in IDE</td>
+                  <td>✓</td>
+                  <td>—</td>
+                  <td>—</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>PTY terminal</td>
+                  <td>✓</td>
+                  <td>—</td>
+                  <td>—</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>Local-first AI</td>
+                  <td>✓</td>
+                  <td>—</td>
+                  <td>—</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>Local automation</td>
+                  <td>✓</td>
+                  <td>—</td>
+                  <td>✓</td>
+                  <td>✓</td>
+                </tr>
+                <tr>
+                  <td>No telemetry</td>
+                  <td>✓</td>
+                  <td>partial</td>
+                  <td>partial</td>
+                  <td>partial</td>
+                </tr>
+                <tr>
+                  <td>Open source</td>
+                  <td>✓</td>
+                  <td>—</td>
+                  <td>—</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>Local-first storage</td>
+                  <td>✓</td>
+                  <td>✓</td>
+                  <td>✓</td>
+                  <td>✓</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="mono table-footnote">
+            Status as of April 2026. Raycast requires an account for cloud features. Alfred is macOS only.
+          </p>
+        </div>
+      </section>
+
+      <section class="section" id="roadmap">
+        <div class="container deep-dive-narrow">
+          <div class="section-label">Roadmap</div>
+          <ul class="roadmap-list">
+            <li class="roadmap-item in-progress">
+              <span class="roadmap-dot" aria-hidden="true"></span>
+              <span class="mono roadmap-id">Milestone 1</span>
+              <span class="roadmap-name">Shell and library</span>
+              <span class="mono roadmap-status">In progress</span>
+            </li>
+            <li class="roadmap-item planned">
+              <span class="roadmap-dot" aria-hidden="true"></span>
+              <span class="mono roadmap-id">Milestone 2</span>
+              <span class="roadmap-name">Browser policy and YouTube</span>
+              <span class="mono roadmap-status">Next</span>
+            </li>
+            <li class="roadmap-item planned">
+              <span class="roadmap-dot" aria-hidden="true"></span>
+              <span class="mono roadmap-id">Milestone 3</span>
+              <span class="roadmap-name">IDE</span>
+              <span class="mono roadmap-status">Planned</span>
+            </li>
+            <li class="roadmap-item planned">
+              <span class="roadmap-dot" aria-hidden="true"></span>
+              <span class="mono roadmap-id">Milestone 4</span>
+              <span class="roadmap-name">Terminal</span>
+              <span class="mono roadmap-status">Planned</span>
+            </li>
+            <li class="roadmap-item planned">
+              <span class="roadmap-dot" aria-hidden="true"></span>
+              <span class="mono roadmap-id">Milestone 5</span>
+              <span class="roadmap-name">AI assistant</span>
+              <span class="mono roadmap-status">Planned</span>
+            </li>
+            <li class="roadmap-item planned">
+              <span class="roadmap-dot" aria-hidden="true"></span>
+              <span class="mono roadmap-id">Milestone 6</span>
+              <span class="roadmap-name">Core tools and catalog</span>
+              <span class="mono roadmap-status">Planned</span>
+            </li>
+            <li class="roadmap-item planned">
+              <span class="roadmap-dot" aria-hidden="true"></span>
+              <span class="mono roadmap-id">Milestone 7</span>
+              <span class="roadmap-name">Brave-derived utilities</span>
+              <span class="mono roadmap-status">Planned</span>
+            </li>
+            <li class="roadmap-item planned">
+              <span class="roadmap-dot" aria-hidden="true"></span>
+              <span class="mono roadmap-id">Milestone 8</span>
+              <span class="roadmap-name">Intrepid Flows</span>
+              <span class="mono roadmap-status">Planned</span>
+            </li>
+          </ul>
+          <a
+            href="https://github.com/taurus-software-company/Intrepid/blob/main/intrepid_project_plan.md#milestones"
+            target="_blank"
+            rel="noreferrer"
+            class="deep-dive-link"
+          >
+            See the full milestone table →
+          </a>
+        </div>
+      </section>
+
+      <section class="section" id="faq">
+        <div class="container deep-dive-narrow">
+          <div class="section-label">FAQ</div>
+          <details class="faq-item">
+            <summary>Is this a YouTube Premium bypass?</summary>
+            <p>No. Intrepid filters requests and cosmetic elements the same way Brave Shields already does in a normal tab. It does not forge Premium credentials, and the UI copy says so.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Is the VPN really free?</summary>
+            <p>Yes. Intrepid embeds a WireGuard client built on boringtun. You supply your own WireGuard configuration file from any provider or self-hosted server. There is no Intrepid server fleet and no subscription.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Does it work on macOS or Linux?</summary>
+            <p>Windows 10 and 11 are the primary targets. Tauri v2 and Rust make macOS and Linux builds possible, and the terminal already supports Unix shells, but Windows-specific features like Registry app discovery and Guard mode target Windows first.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Can I use my own AI model?</summary>
+            <p>Yes. Ollama at 127.0.0.1 is the default. You can point Intrepid at any local OpenAI-compatible server, or use OpenRouter with your own API key.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Does it send any telemetry?</summary>
+            <p>No. There is no analytics SDK, no crash reporter phoning home, and no account system. Everything stays in local SQLite and your OS credential vault.</p>
+          </details>
+          <details class="faq-item">
+            <summary>What if Strict mode locks me out?</summary>
+            <p>Strict mode is opt-in, requires explicit confirmation, and writes a standalone PowerShell rollback script before making any system change. You can also disable it from the command line.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Can I turn the browser policy off?</summary>
+            <p>Yes. You can switch between Soft, Guard, and off at any time from the titlebar chip or settings.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Do I need an account?</summary>
+            <p>No. Intrepid has no accounts, no sign-in screen, and no cloud sync.</p>
+          </details>
+          <details class="faq-item">
+            <summary>What happens when the AI proposes a terminal command?</summary>
+            <p>It pauses and shows an approval card with the exact command and target workspace. Nothing runs until you click Allow once or Allow for session.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="section" id="shortcuts">
+        <div class="container deep-dive-grid">
+          <div>
+            <div class="section-label">Keyboard shortcuts</div>
+            <dl class="shortcuts-table">
+              <div class="shortcut-row">
+                <dt><kbd>Alt+Space</kbd></dt>
+                <dd>Open the command bar</dd>
+              </div>
+              <div class="shortcut-row">
+                <dt><kbd>/</kbd></dt>
+                <dd>Focus search</dd>
+              </div>
+              <div class="shortcut-row">
+                <dt><kbd>Ctrl+K</kbd></dt>
+                <dd>Actions</dd>
+              </div>
+              <div class="shortcut-row">
+                <dt><kbd>Ctrl+`</kbd></dt>
+                <dd>Toggle terminal</dd>
+              </div>
+              <div class="shortcut-row">
+                <dt><kbd>Ctrl+Shift+V</kbd></dt>
+                <dd>Clipboard history</dd>
+              </div>
+              <div class="shortcut-row">
+                <dt><kbd>Tab</kbd></dt>
+                <dd>Switch groups</dd>
+              </div>
+              <div class="shortcut-row">
+                <dt><kbd>Enter</kbd></dt>
+                <dd>Launch</dd>
+              </div>
+              <div class="shortcut-row">
+                <dt><kbd>Esc</kbd></dt>
+                <dd>Close</dd>
+              </div>
+            </dl>
+          </div>
+          <div>
+            <div class="section-label">System requirements</div>
+            <ul class="requirements-list">
+              <li>Windows 10 or 11</li>
+              <li>8 GB RAM minimum</li>
+              <li>200 MB disk</li>
+              <li>Brave Browser (for policy and YouTube)</li>
+              <li>Rust stable toolchain (for building from source)</li>
+              <li>Node 20+ and pnpm (for building from source)</li>
+              <li>Ollama (optional, for local AI)</li>
+            </ul>
+            <a
+              href="https://github.com/taurus-software-company/Intrepid#readme"
+              target="_blank"
+              rel="noreferrer"
+              class="deep-dive-link"
+            >
+              See the full setup guide →
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section download-cta" id="download">
+        <div class="container download-cta-inner">
+          <a
+            href="https://github.com/taurus-software-company/Intrepid/releases"
+            target="_blank"
+            rel="noreferrer"
+            class="btn btn-accent"
+          >
+            Download for Windows →
+          </a>
+          <p class="mono download-meta">v0.1.0 · pre-alpha · 4.8 MB · MIT</p>
+        </div>
+      </section>
     </main>
 
     <footer class="footer">
-      <div class="container footer-inner">
-        <span class="mono">Intrepid · TAURUS SOFTWARE</span>
-        <span>MIT License · Local-first, zero telemetry</span>
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-group">
+            <div class="footer-label">Intrepid</div>
+            <span>MIT licensed</span>
+            <span>Local-first, zero telemetry</span>
+          </div>
+          <div class="footer-group">
+            <div class="footer-label">Resources</div>
+            <a href="https://github.com/taurus-software-company/Intrepid/blob/main/intrepid_project_plan.md" target="_blank" rel="noreferrer">Plan</a>
+            <a href="#security">Security model</a>
+            <a href="#roadmap">Roadmap</a>
+            <a href="#shortcuts">Keyboard shortcuts</a>
+          </div>
+          <div class="footer-group">
+            <div class="footer-label">Community</div>
+            <a href="https://github.com/taurus-software-company/Intrepid" target="_blank" rel="noreferrer">GitHub</a>
+            <a href="https://github.com/taurus-software-company/Intrepid/discussions" target="_blank" rel="noreferrer">Discussions</a>
+            <a href="https://github.com/taurus-software-company/Intrepid/issues" target="_blank" rel="noreferrer">Issues</a>
+          </div>
+        </div>
+        <div class="footer-bottom mono">
+          Built with Tauri v2 and Rust · Brave-derived utilities do not fork Brave · MIT
+        </div>
       </div>
     </footer>
 
