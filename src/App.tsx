@@ -614,7 +614,20 @@ export function App() {
       return;
     }
     if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-      if (trimmed.includes("youtube.com") || trimmed.includes("youtu.be")) {
+      let isYoutubeHost = false;
+      try {
+        const parsedUrl = new URL(trimmed);
+        const host = parsedUrl.hostname.toLowerCase();
+        isYoutubeHost =
+          host === "youtube.com" ||
+          host.endsWith(".youtube.com") ||
+          host === "youtu.be" ||
+          host.endsWith(".youtu.be");
+      } catch {
+        isYoutubeHost = false;
+      }
+
+      if (isYoutubeHost) {
         void handleOpenYoutube(trimmed);
       } else {
         void api.openUrlInBrave(trimmed).catch((err) => {
